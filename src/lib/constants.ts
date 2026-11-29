@@ -127,3 +127,42 @@ export function outageLabel(reason: string): string {
 }
 /** Fälligkeit (TÜV/Service) in so vielen Tagen anzeigen */
 export const DUE_WARN_DAYS = 30;
+
+/** Führerscheinklassen (aufsteigend); höhere Klassen schließen niedrigere ein */
+export const LICENSES = ["B", "BE", "C1", "C1E", "C", "CE"] as const;
+export type License = (typeof LICENSES)[number];
+/** Welche Klassen eine Klasse mit abdeckt */
+const LICENSE_COVERS: Record<License, License[]> = {
+  B: ["B"],
+  BE: ["BE", "B"],
+  C1: ["C1", "B"],
+  C1E: ["C1E", "C1", "BE", "B"],
+  C: ["C", "C1", "B"],
+  CE: ["CE", "C", "C1E", "C1", "BE", "B"],
+};
+/** Zusatzqualifikationen */
+export const SKILLS = [
+  { code: "ERSTHELFER", label: "Ersthelfer", short: "➕" },
+  { code: "HUBARBEITSBUEHNE", label: "Hubarbeitsbühne", short: "Hub" },
+  { code: "STAPLER", label: "Stapler", short: "Stapler" },
+  { code: "KRAN", label: "Kran", short: "Kran" },
+  { code: "ELEKTROFACHKRAFT", label: "Elektrofachkraft", short: "EFK" },
+  { code: "SCC", label: "SCC", short: "SCC" },
+] as const;
+
+export function parseSkills(s: string | null | undefined): string[] {
+  return (s ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+}
+
+/** Hat die Person (über irgendeine ihrer Klassen) den Führerschein `needed`? */
+export function hasLicense(skills: string | null | undefined, needed: string): boolean {
+  return parseSkills(skills).some((c) => (LICENSE_COVERS[c as License] ?? []).includes(needed as License));
+}
+
+/** Lesbare Liste, z. B. "Führerschein BE, C1 · Ersthelfer" */
+export function skillsText(s: string | null | undefined): string {
+  const list = parseSkills(s);
+  const lic = list.filter((c) => (LICENSES as readonly string[]).includes(c));
+  const other = list.map((c) => SKILLS.find((x) => x.code === c)?.label).filter(Boolean) as string[];
+  return [lic.length ? `Führerschein ${lic.join(", ")}` : "", ...other].filter(Boolean).join(" · ");
+}

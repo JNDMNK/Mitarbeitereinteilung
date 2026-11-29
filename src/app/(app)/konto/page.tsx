@@ -6,11 +6,14 @@ import { PageHeader } from "@/components/page-header";
 import { ROLE_LABELS } from "@/lib/roles";
 import { requirePageSession } from "@/server/page-auth";
 import { PreferencesForm } from "./preferences-form";
+import { IcalPanel } from "./ical-panel";
+import { getIcalToken, icalUrl } from "@/server/services/ical";
 
 export const metadata: Metadata = { title: "Mein Konto" };
 
 export default async function AccountPage() {
   const { user } = await requirePageSession();
+  const token = user.employeeId ? await getIcalToken(user.id) : null;
   return (
     <>
       <PageHeader title="Mein Konto" />
@@ -43,6 +46,12 @@ export default async function AccountPage() {
           <h2 className="mb-3 text-lg font-bold">Passwort ändern</h2>
           <ChangePasswordForm />
         </section>
+        {user.employeeId && (
+          <section id="kalender" className="scroll-mt-20 rounded-xl bg-white p-5 shadow-sm ring-1 ring-line lg:col-span-2">
+            <h2 className="mb-3 text-lg font-bold">Kalender-Abo</h2>
+            <IcalPanel initialUrl={token ? icalUrl(token) : null} />
+          </section>
+        )}
       </div>
     </>
   );

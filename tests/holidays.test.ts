@@ -67,3 +67,15 @@ describe("Aufbewahrung Planung", () => {
     expect(cleanupSettingsSchema.safeParse({ ...base, planningRetentionYears: 5 }).success).toBe(false);
   });
 });
+
+import { hasLicense, skillsText } from "@/lib/constants";
+describe("Führerscheine", () => {
+  it("höhere Klassen schließen niedrigere ein", () => {
+    expect(hasLicense("CE", "C1")).toBe(true);
+    expect(hasLicense("CE", "BE")).toBe(true);
+    expect(hasLicense("C1", "C")).toBe(false);
+    expect(hasLicense("B,ERSTHELFER", "BE")).toBe(false);
+    expect(hasLicense("", "B")).toBe(false);
+    expect(skillsText("BE,C1,ERSTHELFER")).toBe("Führerschein BE, C1 · Ersthelfer");
+  });
+});

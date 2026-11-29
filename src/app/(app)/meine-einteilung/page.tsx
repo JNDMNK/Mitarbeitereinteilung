@@ -41,9 +41,14 @@ export default async function MyAssignmentsPage() {
             {user.employee?.firstName} {user.employee?.lastName}
           </p>
         </div>
-        <Link href={`/planung?datum=${today}`} className="flex min-h-11 items-center rounded-lg border border-line bg-white px-4 font-semibold hover:bg-slate-50">
-          Gesamtansicht →
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/konto#kalender" className="flex min-h-11 items-center rounded-lg border border-line bg-white px-4 font-semibold hover:bg-slate-50" title="Einteilung im Handy-Kalender">
+            📅 Kalender-Abo
+          </Link>
+          <Link href={`/planung?datum=${today}`} className="flex min-h-11 items-center rounded-lg border border-line bg-white px-4 font-semibold hover:bg-slate-50">
+            Gesamtansicht →
+          </Link>
+        </div>
       </div>
 
       <DayCard day={first} today={today} big />

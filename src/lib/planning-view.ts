@@ -1,4 +1,4 @@
-import { DUE_WARN_DAYS, isAvailableOn, isoWeekday, OUTAGE_ICON, outageLabel, qualificationRank, WEEKDAY_OPTIONS, worksOn } from "./constants";
+import { DUE_WARN_DAYS, hasLicense, isAvailableOn, isoWeekday, OUTAGE_ICON, outageLabel, qualificationRank, WEEKDAY_OPTIONS, worksOn } from "./constants";
 import { diffDays, formatDayShort } from "./dates";
 import { compactNames } from "./names";
 import { absenceOn, crewWarnings, siteWarnings, type Warning } from "./planning-logic";
@@ -104,11 +104,16 @@ export function buildDay(data: PlanningData, idx: Indexes, date: string): DayVie
           .filter((e) => offIds.has(e.id))
           .map((e) => ({ level: "warn" as const, text: `${e.firstName} ${e.lastName} hat ${WEEKDAY_OPTIONS[isoWeekday(date) - 1].long} normalerweise frei (Ausnahme)` })),
       );
+    // Führerschein: niemand an Bord hat die nötige Klasse
+    const license: Warning[] =
+      vehicle.requiredLicense && crew.length > 0 && !crew.some((e) => hasLicense(e.skills, vehicle.requiredLicense!))
+        ? [{ level: "warn", text: `Niemand mit Führerschein ${vehicle.requiredLicense} an Bord` }]
+        : [];
     // Räume: kein "nur Azubis"/"keine Besatzung" (ein Lehrling allein im Lager ist gewollt)
     const base = crewWarnings(vehicle, crew, absentIds, vd.assignments.length > 0).filter(
       (w) => vehicle.kind !== "ROOM" || (!w.text.startsWith("Nur Azubis") && w.text !== "Keine Besatzung"),
     );
-    return { vehicle, vehicleDay: vd, crew, crewWarnings: [...outside, ...base], defaultMembers: [] };
+    return { vehicle, vehicleDay: vd, crew, crewWarnings: [...outside, ...license, ...base], defaultMembers: [] };
   };
 
   const siteMap = new Map<string, SiteGroup>();

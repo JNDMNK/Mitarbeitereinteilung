@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input, Select } from "@/components/ui/field";
 import { api } from "@/lib/api-client";
-import { PASSWORD_MIN_LENGTH, QUALIFICATION_LABELS, QUALIFICATIONS, WEEKDAY_OPTIONS, workDaysText, type Qualification } from "@/lib/constants";
+import { LICENSES, parseSkills, PASSWORD_MIN_LENGTH, QUALIFICATION_LABELS, QUALIFICATIONS, SKILLS, WEEKDAY_OPTIONS, workDaysText, type Qualification } from "@/lib/constants";
 import { formatDate, todayIso } from "@/lib/dates";
 import { AutoDeleteTag, ColorDot, FormActions, ListBox, matches, MessageBar, Row, str, Tag, toggleActive, Toolbar, useSave } from "@/components/masterdata/shared";
 
@@ -22,6 +22,7 @@ type Employee = {
   availableFrom: string | null;
   availableUntil: string | null;
   workDays: string | null;
+  skills: string;
   active: boolean;
   version: number;
   department: { id: string; name: string; color: string };
@@ -172,6 +173,11 @@ export function EmployeeAdmin({
                   </Tag>
                 ))}
               {e.workDays && <Tag tone="amber">arbeitet {workDaysText(e.workDays)}</Tag>}
+              {parseSkills(e.skills).map((c) => (
+                <Tag key={c} tone="slate">
+                  {(LICENSES as readonly string[]).includes(c) ? `🚗 ${c}` : (SKILLS.find((x) => x.code === c)?.label ?? c)}
+                </Tag>
+              ))}
               {!e.active && <Tag>inaktiv</Tag>}
                 {!e.active && <AutoDeleteTag deactivatedAt={e.deactivatedAt} days={autoDeleteDays} />}
             </div>
@@ -292,6 +298,7 @@ function EmployeeForm({
           availableFrom: str(f, "availableFrom") || null,
           availableUntil: str(f, "availableUntil") || null,
           workDays: limited ? workDays.join("") : null,
+          skills: f.getAll("skills").map(String),
         };
         const ok = await form.run(
           () =>
@@ -363,6 +370,28 @@ function EmployeeForm({
           </Field>
         </div>
         <p className="mt-1 text-xs text-muted">Außerhalb dieses Zeitraums erscheint die Person nicht in der Planung und kann nicht eingeteilt werden.</p>
+      </fieldset>
+
+      <fieldset className="rounded-lg border border-line p-3">
+        <legend className="px-1 text-sm font-semibold">Führerscheine und Zusatzqualifikationen</legend>
+        <p className="mb-1 text-xs text-muted">Führerschein (höhere Klassen schließen niedrigere ein, z. B. CE enthält C, C1, BE, B)</p>
+        <div className="flex flex-wrap gap-1.5">
+          {LICENSES.map((l) => (
+            <label key={l} className="flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-line px-2.5 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50">
+              <input type="checkbox" name="skills" value={l} defaultChecked={parseSkills(employee?.skills).includes(l)} className="size-4 accent-brand-600" />
+              <span className="font-mono font-semibold">{l}</span>
+            </label>
+          ))}
+        </div>
+        <p className="mt-2 mb-1 text-xs text-muted">Zusatzqualifikationen</p>
+        <div className="flex flex-wrap gap-1.5">
+          {SKILLS.map((sk) => (
+            <label key={sk.code} className="flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-line px-2.5 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50">
+              <input type="checkbox" name="skills" value={sk.code} defaultChecked={parseSkills(employee?.skills).includes(sk.code)} className="size-4 accent-brand-600" />
+              <span className="text-sm font-semibold">{sk.label}</span>
+            </label>
+          ))}
+        </div>
       </fieldset>
 
       <fieldset className={`rounded-lg border p-3 ${limited ? "border-amber-400 bg-amber-50" : "border-line"}`}>

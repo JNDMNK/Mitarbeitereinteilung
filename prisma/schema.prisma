@@ -49,6 +49,8 @@ model User {
   hideWeekends     Boolean   @default(false)
   /// Benutzereinstellung: "cards" | "timeline"
   planningView     String    @default("cards")
+  /// geheimer Schlüssel für das Kalender-Abo (iCal) – Link ohne Anmeldung
+  icalToken        String?   @unique
   /// Kürzel für "eingeteilt von" (sonst Kürzel des verknüpften Mitarbeiters bzw. Benutzername)
   initials         String?
   /// Benutzereinstellung: in der Planung ausgeblendete Abteilungen (IDs, kommagetrennt)
@@ -136,6 +138,8 @@ model Employee {
   availableUntil String?
   /// Arbeitstage als ISO-Wochentage, z. B. "1234" = Mo–Do; leer = an allen Tagen
   workDays     String?
+  /// Führerscheine und Zusatzqualifikationen, kommagetrennt (z. B. "B,BE,ERSTHELFER")
+  skills       String     @default("")
   active       Boolean    @default(true)
   /// Zeitpunkt der Deaktivierung (für automatisches Löschen)
   deactivatedAt DateTime?
@@ -169,6 +173,8 @@ model Vehicle {
   departmentId    String?
   department      Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
   note            String?
+  /// benötigter Führerschein (z. B. "C1"); leer = keine Prüfung
+  requiredLicense String?
   /// Fälligkeiten "YYYY-MM-DD" (optional): Hinweis in der Planung
   tuevDue         String?
   serviceDue      String?

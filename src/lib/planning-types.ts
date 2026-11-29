@@ -14,6 +14,8 @@ export type PEmployee = {
   availableUntil: string | null;
   /** Arbeitstage (ISO-Wochentage), leer = alle */
   workDays?: string | null;
+  /** Führerscheine/Zusatzqualifikationen, kommagetrennt */
+  skills?: string;
 };
 export type PVehicle = {
   id: string;
@@ -33,6 +35,8 @@ export type PVehicle = {
   /** Fälligkeiten "YYYY-MM-DD" */
   tuevDue?: string | null;
   serviceDue?: string | null;
+  /** benötigter Führerschein */
+  requiredLicense?: string | null;
 };
 export type PSite = {
   id: string;

@@ -1,6 +1,6 @@
 import "server-only";
 import type { z } from "zod";
-import { QUALIFICATION_LABELS, workDaysText, type Qualification } from "@/lib/constants";
+import { QUALIFICATION_LABELS, skillsText, workDaysText, type Qualification } from "@/lib/constants";
 import type { employeeCreateSchema, employeeLoginSchema, employeeUpdateSchema } from "@/lib/masterdata-schemas";
 import type { Role } from "@/lib/roles";
 import { audit } from "../../audit";
@@ -23,6 +23,7 @@ export const employeeSelect = {
   availableFrom: true,
   availableUntil: true,
   workDays: true,
+  skills: true,
   active: true,
   version: true,
   department: { select: { id: true, name: true, color: true } },
@@ -109,6 +110,7 @@ export async function updateEmployee(actorId: string, id: string, input: z.infer
         availableFrom: "im Betrieb ab",
         availableUntil: "im Betrieb bis",
         workDays: "Arbeitstage",
+        skills: "Führerscheine/Qualifikationen",
         active: "Status",
       },
       (key, v) =>
@@ -118,6 +120,8 @@ export async function updateEmployee(actorId: string, id: string, input: z.infer
             ? depName(v)
             : key === "workDays"
               ? workDaysText(v as string | null)
+              : key === "skills"
+                ? skillsText(v as string) || "–"
               : v === null || v === undefined || v === ""
               ? "–"
               : String(v),

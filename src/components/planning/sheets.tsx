@@ -6,7 +6,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Input, Select } from "@/components/ui/field";
 import { QualificationBadge } from "@/components/qualification-badge";
 import { formatDayShort, formatRange, mapsUrl } from "@/lib/dates";
-import { QUALIFICATION_LABELS, workDaysText, worksOn, type Qualification } from "@/lib/constants";
+import { LICENSES, parseSkills, QUALIFICATION_LABELS, skillsText, workDaysText, worksOn, type Qualification } from "@/lib/constants";
 import { findOverlap, fixedConfirmText, fixedLabel, suggestSlot, timeRange } from "@/lib/planning-logic";
 import { addDays, formatDateTimeShort } from "@/lib/dates";
 import type { NewSite, PlanningAction } from "@/lib/planning-schemas";
@@ -155,6 +155,7 @@ export function PlanningSheets({ sheet, setSheet, data, idx, days, canEdit, run,
                 </p>
               ) : null;
             })()}
+          {skillsText(e.skills) && <p className="text-sm font-semibold text-slate-700">🚗 {skillsText(e.skills)}</p>}
           {dayOff && !absent && (
             <p className="rounded-lg bg-slate-100 p-2 font-semibold text-slate-700">
               Normalerweise frei – arbeitet {workDaysText(e.workDays)}. Einteilen ist als Ausnahme möglich (z. B. Notfall).
@@ -272,6 +273,9 @@ export function PlanningSheets({ sheet, setSheet, data, idx, days, canEdit, run,
                             {e.lastName}, {e.firstName}
                           </span>
                           <QualificationBadge q={e.qualification} />
+                          {parseSkills(e.skills).filter((c) => (LICENSES as readonly string[]).includes(c)).length > 0 && (
+                            <span className="font-mono text-[11px] text-muted" title={skillsText(e.skills)}>🚗 {parseSkills(e.skills).filter((c) => (LICENSES as readonly string[]).includes(c)).join(" ")}</span>
+                          )}
                           {canEdit && (
                             <>
                               <button

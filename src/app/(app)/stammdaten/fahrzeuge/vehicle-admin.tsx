@@ -8,7 +8,7 @@ import { Field, Input, Select } from "@/components/ui/field";
 import { api } from "@/lib/api-client";
 import { useRouter } from "next/navigation";
 import { OutageForm, type OutageValue } from "@/components/outage-form";
-import { DUE_WARN_DAYS, outageLabel } from "@/lib/constants";
+import { DUE_WARN_DAYS, LICENSES, outageLabel } from "@/lib/constants";
 import { diffDays, formatDate, formatRange, todayIso } from "@/lib/dates";
 import { AutoDeleteTag, FormActions, ListBox, matches, MessageBar, num, Row, str, Tag, toggleActive, Toolbar, useSave } from "@/components/masterdata/shared";
 
@@ -25,6 +25,7 @@ type Vehicle = {
   departmentId: string | null;
   department: { id: string; name: string; color: string } | null;
   note: string | null;
+  requiredLicense: string | null;
   tuevDue: string | null;
   serviceDue: string | null;
   active: boolean;
@@ -164,6 +165,7 @@ export function VehicleAdmin({
                     </span>
                   ) : null;
                 })()}
+                {!room && v.requiredLicense && <Tag>🚗 benötigt {v.requiredLicense}</Tag>}
                 {!room && <DueTag label="TÜV" date={v.tuevDue} today={today} />}
                 {!room && <DueTag label="Service" date={v.serviceDue} today={today} />}
                 {!v.active && <Tag>inaktiv</Tag>}
@@ -303,7 +305,7 @@ function VehicleForm({
           defaultMemberIds: memberIds.filter((id) => id !== driverId),
           departmentId: str(f, "departmentId") || null,
           note: str(f, "note") || null,
-          ...(room ? {} : { tuevDue: str(f, "tuevDue") || null, serviceDue: str(f, "serviceDue") || null }),
+          ...(room ? {} : { tuevDue: str(f, "tuevDue") || null, serviceDue: str(f, "serviceDue") || null, requiredLicense: str(f, "requiredLicense") || null }),
           sortOrder: num(f, "sortOrder"),
         };
         const ok = await form.run(
@@ -406,6 +408,18 @@ function VehicleForm({
         </ul>
       </fieldset>
 
+      {!room && (
+        <Field label="Benötigter Führerschein" hint="Die Planung warnt, wenn niemand in der Besatzung diesen Führerschein hat.">
+          <Select name="requiredLicense" defaultValue={vehicle?.requiredLicense ?? ""}>
+            <option value="">– keine Prüfung –</option>
+            {LICENSES.map((l) => (
+              <option key={l} value={l}>
+                {l}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      )}
       {!room && (
         <div className="grid grid-cols-2 items-end gap-3">
           <Field label="TÜV fällig (optional)">

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { OUTAGE_REASONS, QUALIFICATIONS, SITE_STATUSES } from "./constants";
+import { LICENSES, OUTAGE_REASONS, QUALIFICATIONS, SITE_STATUSES, SKILLS } from "./constants";
 import { passwordSchema, usernameSchema } from "./validation";
 
 const color = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Bitte eine gültige Farbe wählen.").transform((c) => c.toLowerCase());
@@ -52,6 +52,12 @@ const employeeBase = z.object({
   /** Zeitraum im Betrieb (z. B. Praktikum) */
   availableFrom: optionalDate,
   availableUntil: optionalDate,
+  /** Führerscheine und Zusatzqualifikationen (Codes) */
+  skills: z
+    .array(z.enum([...LICENSES, ...SKILLS.map((s) => s.code)] as [string, ...string[]]))
+    .max(20)
+    .optional()
+    .transform((v) => (v ? [...new Set(v)].join(",") : undefined)),
   /** Arbeitstage (ISO-Wochentage, z. B. "1234"); leer = alle Tage */
   workDays: z
     .string()
@@ -99,6 +105,8 @@ const vehicleBase = z.object({
   departmentId: id.nullish().transform((v) => v ?? null),
   note: optionalText(500),
   /** Fälligkeiten (optional) */
+  /** benötigter Führerschein (leer = keiner) */
+  requiredLicense: z.enum(LICENSES).nullish().or(z.literal("")).transform((v) => (v ? v : null)),
   tuevDue: optionalDate,
   serviceDue: optionalDate,
   sortOrder: z.number().int().min(0).max(9999).default(0),
