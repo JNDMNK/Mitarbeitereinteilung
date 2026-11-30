@@ -8,6 +8,12 @@ const STYLE: Record<LiveStatus, { dot: string; text: string; title: string }> = 
   offline: { dot: "bg-red-600", text: "Offline", title: "Keine Live-Verbindung – die Ansicht wird alle 20 Sekunden aktualisiert." },
 };
 
+/** Nur der farbige Punkt (Platz sparen, z. B. am Handy) */
+export function LiveDot({ status, className = "" }: { status: LiveStatus; className?: string }) {
+  const s = STYLE[status];
+  return <span className={`block size-2.5 rounded-full ${s.dot} ${className}`} title={`${s.text} – ${s.title}`} role="img" aria-label={s.text} />;
+}
+
 export function LiveIndicator({ status }: { status: LiveStatus }) {
   const s = STYLE[status];
   return (

@@ -33,7 +33,7 @@ import { Toasts } from "./toasts";
 import { usePlanningActions, usePlanningData } from "./use-planning";
 import { useQueryClient } from "@tanstack/react-query";
 import { useDebounced, useLiveEvents, useLiveStatus } from "@/components/live/live-events";
-import { LiveIndicator } from "@/components/live/live-indicator";
+import { LiveDot, LiveIndicator } from "@/components/live/live-indicator";
 import { useSwipe } from "./use-swipe";
 
 type Props = {
@@ -67,6 +67,16 @@ function Board({ initialStart, initialData, today, canEdit, ownEmployeeId, hideW
   const wide = useWideScreen();
   const dragging = useRef(false);
   const tabsRef = useRef<HTMLDivElement>(null);
+  // Höhe der mitlaufenden Steuerleiste -> Tages-Reiter/Tagesköpfe kleben darunter
+  const barRef = useRef<HTMLDivElement>(null);
+  const [barHeight, setBarHeight] = useState(0);
+  useEffect(() => {
+    const el = barRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setBarHeight(Math.round(el.getBoundingClientRect().height)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   // Karten: 3 Tage nebeneinander, Zeitleiste: ein Tag in voller Breite
   const dayCount = view === "timeline" ? 1 : 3;
@@ -270,9 +280,14 @@ function Board({ initialStart, initialData, today, canEdit, ownEmployeeId, hideW
   }
 
   return (
-    <div className="space-y-3">
-      {/* Steuerleiste: am Handy eine Zeile, Optionen hinter ⚙ */}
-      <div className="no-print rounded-xl bg-white p-2 shadow-sm ring-1 ring-line md:p-3">
+    <div className="space-y-3" style={{ "--plan-bar-h": `${barHeight}px` } as React.CSSProperties}>
+      {/* Steuerleiste: bleibt beim Scrollen oben stehen; am Handy eine Zeile, Optionen hinter ⚙ */}
+      <div
+        ref={barRef}
+        className="no-print sticky top-[calc(3.5rem_+_env(safe-area-inset-top))] z-[25] -mx-3 bg-canvas/95 px-3 pt-1 pb-1 backdrop-blur md:-mx-6 md:px-6 md:pt-2"
+      >
+      <div className="relative rounded-xl bg-white p-2 shadow-sm ring-1 ring-line md:p-3">
+        <LiveDot status={liveStatus} className="absolute top-1.5 right-1.5 md:hidden" />
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1">
             <NavButton label="Einen Tag zurück" onClick={() => go(stepDay(from, -1, hideWeekends))}>
@@ -368,10 +383,8 @@ function Board({ initialStart, initialData, today, canEdit, ownEmployeeId, hideW
             <LiveIndicator status={liveStatus} />
           </span>
         </div>
-        <div className="mt-1 flex items-center justify-between md:hidden">
-          {query.isError ? <p className="text-sm font-semibold text-red-700">Verbindung gestört – Daten evtl. veraltet</p> : <span />}
-          <LiveIndicator status={liveStatus} />
-        </div>
+        {query.isError && <p className="mt-1 text-sm font-semibold text-red-700 md:hidden">Verbindung gestört – Daten evtl. veraltet</p>}
+      </div>
       </div>
 
       {hiddenDeps.length > 0 && (
@@ -391,7 +404,7 @@ function Board({ initialStart, initialData, today, canEdit, ownEmployeeId, hideW
       {/* Tages-Reiter (Handy) */}
       <div
         ref={tabsRef}
-        className={`no-print sticky top-[calc(3.5rem_+_env(safe-area-inset-top))] z-20 -mx-3 scroll-mt-[calc(3.5rem_+_env(safe-area-inset-top))] grid-cols-3 gap-1 bg-canvas/95 px-3 py-1 backdrop-blur md:hidden ${dayCount > 1 ? "grid" : "hidden"}`}
+        className={`no-print sticky top-[calc(3.5rem_+_env(safe-area-inset-top)_+_var(--plan-bar-h,0px))] z-20 -mx-3 scroll-mt-[calc(3.5rem_+_env(safe-area-inset-top)_+_var(--plan-bar-h,0px))] grid-cols-3 gap-1 bg-canvas/95 px-3 py-1 backdrop-blur md:hidden ${dayCount > 1 ? "grid" : "hidden"}`}
         role="tablist"
         aria-label="Tag wählen (oder wischen)"
       >
