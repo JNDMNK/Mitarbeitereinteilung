@@ -21,6 +21,7 @@ import { api, ApiClientError } from "@/lib/api-client";
 import type { DayView, Indexes } from "@/lib/planning-view";
 import { formatMinutes, gridOptions } from "@/lib/time";
 import { stepDay } from "@/lib/planning-days";
+import { holidayName, isDayOff } from "@/lib/holidays";
 
 export type Sheet =
   | { kind: "employee"; date: string; employeeId: string }
@@ -663,59 +664,9 @@ export function PlanningSheets({ sheet, setSheet, data, idx, days, canEdit, run,
     );
   }
 
-  // ---------------- Fahrzeug/Einsatz auf anderen Tag kopieren ----------------
+  // ---------------- Fahrzeug/Einsatz auf anderen Tag kopieren/verschieben ----------------
   if (sheet.kind === "copyVehicle") {
-    const v = idx.vehicles.get(sheet.vehicleId)!;
-    const vd = data.vehicleDays.find((x) => x.date === sheet.date && x.vehicleId === v.id);
-    const a = sheet.assignmentId ? vd?.assignments.find((x) => x.id === sheet.assignmentId) : undefined;
-    const site = a ? idx.sites.get(a.siteId) : undefined;
-    const move = !!sheet.move;
-    // Zieltage: sichtbare Tage und die nächsten Arbeitstage (auch wenn sie nicht angezeigt werden)
-    const nextDays: string[] = [];
-    for (let d = sheet.date, i = 0; i < 6; i++) nextDays.push((d = stepDay(d, 1, true)));
-    const targets = [...new Set([...otherDays, ...nextDays])].filter((d) => d !== sheet.date).sort();
-    const verb = move ? "verschieben" : "kopieren";
-    return (
-      <Dialog open onClose={close} title={`${v.licensePlate} ${verb}`}>
-        <div className="space-y-2">
-          <p className="text-muted">
-            {a && site ? `„${site.name}“ ${timeRange(a.startMin, a.endMin)} mit Besatzung` : "Fahrzeug mit Besatzung (ohne Baustelle)"} {verb} nach:
-          </p>
-          {move && <p className="text-sm text-muted">Am {dateLabel} wird der Einsatz entfernt. Wer am Zieltag abwesend oder schon eingeteilt ist, wird ausgelassen und gemeldet.</p>}
-          {targets.map((d) => (
-            <Action
-              key={d}
-              disabled={busy || !!slotIn(days.get(d), v.id)?.unavailable}
-              onClick={async () => {
-                if (move && a) {
-                  const ask = fixedConfirmText(a, `auf ${formatDayShort(d)} verschieben`);
-                  if (ask && !confirm(ask)) return;
-                }
-                close();
-                await run(
-                  "vehicle-transfer",
-                  {
-                    fromDate: sheet.date,
-                    toDate: d,
-                    vehicleId: v.id,
-                    assignmentId: a?.id ?? null,
-                    fromVersion: vd?.version ?? null,
-                    toSiteId: a?.siteId ?? null,
-                    ...(a ? { startMin: a.startMin, endMin: a.endMin } : {}),
-                    copy: !move,
-                  },
-                  `${v.licensePlate} nach ${formatDayShort(d)} ${move ? "verschoben" : "kopiert"}.`,
-                );
-              }}
-            >
-              {formatDayShort(d)}
-              {d === stepDay(sheet.date, 1, true) && <span className="ml-auto text-sm font-normal text-muted">nächster Arbeitstag</span>}
-              {!days.has(d) && <span className="text-sm font-normal text-muted">(nicht angezeigt)</span>}
-            </Action>
-          ))}
-        </div>
-      </Dialog>
-    );
+    return <VehicleTransferDialog key={`${sheet.vehicleId}-${sheet.assignmentId}`} sheet={sheet} data={data} idx={idx} days={days} close={close} run={run} busy={busy} />;
   }
 
   // ---------------- Freie Baustelle ----------------
@@ -1309,5 +1260,177 @@ function PeriodFields({
       {from && until && until < from && <p className="mt-1 text-sm font-semibold text-red-700">Das Ende darf nicht vor dem Beginn liegen.</p>}
       <p className="mt-1 text-xs text-muted">Nur zur Info und für Hinweise in der Planung. Fahrzeuge über mehrere Tage einplanen: im Zeit-Dialog „Über mehrere Tage“.</p>
     </fieldset>
+  );
+}
+
+/** Einsatz/Fahrzeug mit Besatzung auf einen anderen Tag kopieren oder verschieben – mit Datum und Uhrzeit */
+function VehicleTransferDialog({
+  sheet,
+  data,
+  idx,
+  days,
+  close,
+  run,
+  busy,
+}: {
+  sheet: Extract<Sheet, { kind: "copyVehicle" }>;
+  data: PlanningData;
+  idx: Indexes;
+  days: Map<string, DayView>;
+  close: () => void;
+  run: Run;
+  busy: boolean;
+}) {
+  const v = idx.vehicles.get(sheet.vehicleId)!;
+  const vd = data.vehicleDays.find((x) => x.date === sheet.date && x.vehicleId === v.id);
+  const a = sheet.assignmentId ? vd?.assignments.find((x) => x.id === sheet.assignmentId) : undefined;
+  const site = a ? idx.sites.get(a.siteId) : undefined;
+  const move = !!sheet.move;
+  const verb = move ? "verschieben" : "kopieren";
+  const nextWorkday = stepDay(sheet.date, 1, true);
+
+  // Schnellauswahl: sichtbare Tage und die nächsten Arbeitstage
+  const quick = useMemo(() => {
+    const next: string[] = [];
+    for (let d = sheet.date, i = 0; i < 6; i++) next.push((d = stepDay(d, 1, true)));
+    return [...new Set([...days.keys(), ...next])].filter((d) => d !== sheet.date).sort();
+  }, [days, sheet.date]);
+
+  const [target, setTarget] = useState(nextWorkday);
+  const [start, setStart] = useState(a?.startMin ?? data.settings.defaultStartMin);
+  const [end, setEnd] = useState(a?.endMin ?? data.settings.defaultEndMin);
+  const [fixedTime, setFixedTime] = useState<number | null>(a?.fixedTimeMin ?? null);
+
+  const options = gridOptions(0, 24 * 60);
+  const fiveMinOptions = useMemo(() => Array.from({ length: (22 - 5) * 12 + 1 }, (_, i) => 5 * 60 + i * 5), []);
+  const targetVd = data.vehicleDays.find((x) => x.date === target && x.vehicleId === v.id);
+  const others = (targetVd?.assignments ?? []).filter((x) => !(target === sheet.date && x.id === a?.id));
+  const clash = a ? findOverlap(others, start, end) : null;
+  const unavailable = slotIn(days.get(target), v.id)?.unavailable;
+  const holiday = holidayName(target);
+  const invalid = !target || target === sheet.date || (a && end <= start);
+  const timeChanged = a && (start !== a.startMin || end !== a.endMin);
+  const showFixed = move && a?.fixed;
+
+  return (
+    <Dialog open onClose={close} title={`${v.licensePlate} ${verb}`}>
+      <form
+        className="space-y-4"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (invalid) return;
+          if (move && a) {
+            const ask = fixedConfirmText(a, `auf ${formatDayShort(target)} verschieben`);
+            if (ask && !confirm(ask)) return;
+          }
+          close();
+          await run(
+            "vehicle-transfer",
+            {
+              fromDate: sheet.date,
+              toDate: target,
+              vehicleId: v.id,
+              assignmentId: a?.id ?? null,
+              fromVersion: vd?.version ?? null,
+              toSiteId: a?.siteId ?? null,
+              ...(a ? { startMin: start, endMin: end } : {}),
+              ...(showFixed ? { fixedTimeMin: fixedTime } : {}),
+              copy: !move,
+            },
+            `${v.licensePlate} nach ${formatDayShort(target)}${a ? ` (${timeRange(start, end)})` : ""} ${move ? "verschoben" : "kopiert"}.${
+              days.has(target) ? "" : " Der Tag wird gerade nicht angezeigt."
+            }`,
+          );
+        }}
+      >
+        <p className="text-muted">
+          {a && site ? `„${site.name}“ (bisher ${formatDayShort(sheet.date)}, ${timeRange(a.startMin, a.endMin)}) mit Besatzung` : "Fahrzeug mit Besatzung (ohne Baustelle)"} {verb}.
+        </p>
+
+        <fieldset>
+          <legend className="mb-1 text-sm font-semibold">Neuer Tag</legend>
+          <div className="flex flex-wrap gap-2">
+            {quick.map((d) => (
+              <button
+                key={d}
+                type="button"
+                onClick={() => setTarget(d)}
+                className={`min-h-11 rounded-lg border px-3 text-sm font-semibold ${target === d ? "border-ink bg-slate-100 ring-2 ring-ink" : "border-line"}`}
+              >
+                {formatDayShort(d)}
+                {d === nextWorkday && <span className="block text-[11px] font-normal text-muted">nächster Arbeitstag</span>}
+              </button>
+            ))}
+          </div>
+          <label className="mt-3 block">
+            <span className="mb-1 block text-sm font-semibold">oder beliebiges Datum (auch in ein paar Wochen)</span>
+            <Input type="date" value={target} min={addDays(sheet.date, -365)} max={addDays(sheet.date, 365)} onChange={(e) => setTarget(e.target.value)} required />
+          </label>
+          {target === sheet.date && <p className="mt-1 text-sm text-red-700">Bitte einen anderen Tag als den {formatDayShort(sheet.date)} wählen.</p>}
+          {target && target !== sheet.date && (isDayOff(target) || unavailable) && (
+            <p className="mt-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-900">
+              {unavailable ? `${v.licensePlate} ist am ${formatDayShort(target)} nicht verfügbar.` : `${formatDayShort(target)} ist ${holiday ? `Feiertag (${holiday})` : "Wochenende"}.`}
+            </p>
+          )}
+        </fieldset>
+
+        {a && (
+          <fieldset>
+            <legend className="mb-1 text-sm font-semibold">Uhrzeit {timeChanged && <span className="font-normal text-muted">(geändert, bisher {timeRange(a.startMin, a.endMin)})</span>}</legend>
+            <div className="grid grid-cols-2 items-end gap-3">
+              <label className="block">
+                <span className="mb-1 block text-sm">Beginn</span>
+                <Select value={start} onChange={(e) => setStart(Number(e.target.value))}>
+                  {options.slice(0, -1).map((t) => (
+                    <option key={t} value={t}>
+                      {formatMinutes(t)}
+                    </option>
+                  ))}
+                </Select>
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-sm">Ende</span>
+                <Select value={end} onChange={(e) => setEnd(Number(e.target.value))}>
+                  {options.slice(1).map((t) => (
+                    <option key={t} value={t}>
+                      {formatMinutes(t)}
+                    </option>
+                  ))}
+                </Select>
+              </label>
+            </div>
+            {end <= start && <p className="mt-1 text-sm text-red-700">Das Ende muss nach dem Beginn liegen.</p>}
+            {clash && (
+              <p className="mt-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-900">
+                Überschneidet sich am {formatDayShort(target)} mit {timeRange(clash.startMin, clash.endMin)} · {idx.sites.get(clash.siteId)?.name}.
+              </p>
+            )}
+            {showFixed && (
+              <label className="mt-3 block">
+                <span className="mb-1 block text-sm">📌 Terminuhrzeit mit dem Kunden</span>
+                <Select value={fixedTime ?? ""} onChange={(e) => setFixedTime(e.target.value === "" ? null : Number(e.target.value))}>
+                  <option value="">– ohne –</option>
+                  {fiveMinOptions.map((t) => (
+                    <option key={t} value={t}>
+                      {formatMinutes(t)}
+                    </option>
+                  ))}
+                </Select>
+              </label>
+            )}
+          </fieldset>
+        )}
+
+        {move && <p className="text-sm text-muted">Am {formatDayShort(sheet.date)} wird der Einsatz entfernt. Wer am neuen Tag abwesend oder schon eingeteilt ist, wird ausgelassen und gemeldet.</p>}
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="secondary" onClick={close}>
+            Abbrechen
+          </Button>
+          <Button type="submit" disabled={busy || !!invalid || !!clash}>
+            {target && target !== sheet.date ? `Nach ${formatDayShort(target)} ${verb}` : verb[0].toUpperCase() + verb.slice(1)}
+          </Button>
+        </div>
+      </form>
+    </Dialog>
   );
 }

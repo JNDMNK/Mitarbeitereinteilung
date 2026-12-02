@@ -128,6 +128,8 @@ export const vehicleTransferSchema = timeWindow(
     toSiteId: id.nullable(),
     startMin: minute.optional(),
     endMin: minute.optional(),
+    /** neue Terminuhrzeit beim Verschieben eines festen Termins (undefined = übernehmen) */
+    fixedTimeMin: z.number().int().min(0).max(1439).nullish(),
     copy: z.boolean(),
   }),
 );

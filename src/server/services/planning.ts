@@ -899,7 +899,7 @@ export async function transferVehicle(actorId: string, input: z.infer<typeof veh
           endMin: input.endMin!,
           note: srcAssignment?.note ?? null,
           // fester Termin wandert beim Verschieben mit, beim Kopieren nicht
-          ...(!input.copy && srcAssignment?.fixed ? { fixed: true, fixedTimeMin: srcAssignment.fixedTimeMin, fixedNote: srcAssignment.fixedNote } : {}),
+          ...(!input.copy && srcAssignment?.fixed ? { fixed: true, fixedTimeMin: input.fixedTimeMin !== undefined ? input.fixedTimeMin : srcAssignment.fixedTimeMin, fixedNote: srcAssignment.fixedNote } : {}),
           updatedById: actorId,
         },
       });
