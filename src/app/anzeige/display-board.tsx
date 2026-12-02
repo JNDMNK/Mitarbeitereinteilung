@@ -154,7 +154,7 @@ function Section({ title, children, tone = "slate" }: { title: string; children:
 function VehicleLine({ v }: { v: DVehicle }) {
   return (
     <div className="flex flex-wrap items-center gap-[0.25rem] py-[0.15rem]">
-      {v.time && <span className="rounded bg-ink px-[0.3rem] font-mono text-[0.8rem] font-bold text-white">{v.time}</span>}
+      {v.time && <span className="rounded-md bg-slate-100 px-[0.3rem] font-mono text-[0.8rem] font-semibold text-slate-800 ring-1 ring-slate-300">{v.time}</span>}
       {v.fixed && (
         <span className="rounded bg-amber-400 px-[0.3rem] text-[0.8rem] font-bold text-amber-950 ring-1 ring-amber-600" title={v.fixedNote ?? undefined}>
           {v.fixed}
