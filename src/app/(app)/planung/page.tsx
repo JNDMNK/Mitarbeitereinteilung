@@ -12,8 +12,9 @@ export default async function PlanningPage({ searchParams }: { searchParams: Pro
   const { user } = await requirePagePermission("planning.view");
   const { datum } = await searchParams;
   const today = todayIso();
-  const start = normalizeStart(isIsoDate(datum) ? datum : today, user.hideWeekends);
-  const days = visibleDays(start, user.hideWeekends, user.planningView === "timeline" ? 1 : 3);
+  const hide = { weekends: user.hideWeekends, holidays: user.hideHolidays };
+  const start = normalizeStart(isIsoDate(datum) ? datum : today, hide);
+  const days = visibleDays(start, hide, user.planningView === "timeline" ? 1 : 3);
   const initialData = await getPlanningData(days[0], days[days.length - 1]);
 
   return (
@@ -24,6 +25,7 @@ export default async function PlanningPage({ searchParams }: { searchParams: Pro
       canEdit={can(user.role, "planning.edit")}
       ownEmployeeId={user.employeeId}
       hideWeekends={user.hideWeekends}
+      hideHolidays={user.hideHolidays}
       planningView={user.planningView === "timeline" ? "timeline" : "cards"}
       hiddenDepartments={user.hiddenDepartments}
     />

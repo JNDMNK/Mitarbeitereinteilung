@@ -8,7 +8,7 @@ export const PATCH = apiRoute({}, async ({ req, session }) => {
   const user = await db.user.update({
     where: { id: session.user.id },
     data: { ...rest, ...(hiddenDepartments ? { hiddenDepartments: [...new Set(hiddenDepartments)].join(",") } : {}) },
-    select: { hideWeekends: true, planningView: true, hiddenDepartments: true },
+    select: { hideWeekends: true, hideHolidays: true, planningView: true, hiddenDepartments: true },
   });
   return { ...user, hiddenDepartments: user.hiddenDepartments.split(",").filter(Boolean) };
 });

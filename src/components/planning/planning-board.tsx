@@ -43,6 +43,7 @@ type Props = {
   canEdit: boolean;
   ownEmployeeId: string | null;
   hideWeekends: boolean;
+  hideHolidays: boolean;
   planningView: "cards" | "timeline";
   hiddenDepartments: string[];
 };
@@ -56,9 +57,11 @@ export function PlanningBoard(props: Props) {
   );
 }
 
-function Board({ initialStart, initialData, today, canEdit, ownEmployeeId, hideWeekends: initialHide, planningView, hiddenDepartments: initialHidden }: Props) {
+function Board({ initialStart, initialData, today, canEdit, ownEmployeeId, hideWeekends: initialHideWeekends, hideHolidays: initialHideHolidays, planningView, hiddenDepartments: initialHidden }: Props) {
   const [hiddenDeps, setHiddenDeps] = useState<string[]>(initialHidden);
-  const [hideWeekends, setHideWeekends] = useState(initialHide);
+  const [hideWeekends, setHideWeekends] = useState(initialHideWeekends);
+  const [hideHolidays, setHideHolidays] = useState(initialHideHolidays);
+  const hide = useMemo(() => ({ weekends: hideWeekends, holidays: hideHolidays }), [hideWeekends, hideHolidays]);
   const [view, setView] = useState(planningView);
   const [start, setStart] = useState(initialStart);
   const [mobileDay, setMobileDay] = useState(0);
@@ -80,7 +83,7 @@ function Board({ initialStart, initialData, today, canEdit, ownEmployeeId, hideW
 
   // Karten: 3 Tage nebeneinander, Zeitleiste: ein Tag in voller Breite
   const dayCount = view === "timeline" ? 1 : 3;
-  const days = useMemo(() => visibleDays(start, hideWeekends, dayCount), [start, hideWeekends, dayCount]);
+  const days = useMemo(() => visibleDays(start, hide, dayCount), [start, hide, dayCount]);
   const shownMobileDay = Math.min(mobileDay, days.length - 1);
   const from = days[0];
   const to = days[days.length - 1];
@@ -238,11 +241,11 @@ function Board({ initialStart, initialData, today, canEdit, ownEmployeeId, hideW
   function swipeTo(dir: 1 | -1) {
     if (dir === 1) {
       if (mobileDay < days.length - 1) setMobileDay(mobileDay + 1);
-      else setStart(stepDay(start, 1, hideWeekends));
+      else setStart(stepDay(start, 1, hide));
     } else if (mobileDay > 0) {
       setMobileDay(mobileDay - 1);
     } else {
-      setStart(stepDay(start, -1, hideWeekends));
+      setStart(stepDay(start, -1, hide));
     }
     // Tages-Reiter wieder ins Bild holen
     const top = tabsRef.current?.getBoundingClientRect().top ?? 0;
@@ -255,7 +258,7 @@ function Board({ initialStart, initialData, today, canEdit, ownEmployeeId, hideW
   });
 
   function go(next: string) {
-    setStart(normalizeStart(next, hideWeekends));
+    setStart(normalizeStart(next, hide));
     setMobileDay(0);
   }
 
@@ -269,11 +272,13 @@ function Board({ initialStart, initialData, today, canEdit, ownEmployeeId, hideW
     }
   }
 
-  async function toggleWeekends(hide: boolean) {
-    setHideWeekends(hide);
-    setStart((s) => normalizeStart(s, hide));
+  async function toggleHide(key: "weekends" | "holidays", value: boolean) {
+    const next = { ...hide, [key]: value };
+    if (key === "weekends") setHideWeekends(value);
+    else setHideHolidays(value);
+    setStart((s) => normalizeStart(s, next));
     try {
-      await api("/api/auth/prefs", { method: "PATCH", body: { hideWeekends: hide } });
+      await api("/api/auth/prefs", { method: "PATCH", body: key === "weekends" ? { hideWeekends: value } : { hideHolidays: value } });
     } catch {
       /* Einstellung bleibt lokal */
     }
@@ -290,13 +295,13 @@ function Board({ initialStart, initialData, today, canEdit, ownEmployeeId, hideW
         <LiveDot status={liveStatus} className="absolute top-1.5 right-1.5 md:hidden" />
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1">
-            <NavButton label="Einen Tag zurück" onClick={() => go(stepDay(from, -1, hideWeekends))}>
+            <NavButton label="Einen Tag zurück" onClick={() => go(stepDay(from, -1, hide))}>
               ◀
             </NavButton>
             <button type="button" onClick={() => go(today)} className="min-h-11 rounded-lg border border-line px-3 font-semibold hover:bg-slate-50">
               Heute
             </button>
-            <NavButton label="Einen Tag vor" onClick={() => go(stepDay(from, 1, hideWeekends))}>
+            <NavButton label="Einen Tag vor" onClick={() => go(stepDay(from, 1, hide))}>
               ▶
             </NavButton>
           </div>
@@ -321,11 +326,29 @@ function Board({ initialStart, initialData, today, canEdit, ownEmployeeId, hideW
             ⚙
           </button>
           <div id="planning-options" className={`${showOptions ? "flex" : "hidden"} w-full flex-wrap items-center gap-2 md:flex md:w-auto`}>
-            <label className="flex min-h-11 cursor-pointer items-center gap-2 px-1">
-              <input type="checkbox" className="size-5 accent-brand-600" checked={!hideWeekends} onChange={(e) => toggleWeekends(!e.target.checked)} />
-              <span className="md:hidden xl:inline">Wochenende &amp; Feiertage</span>
-              <span className="hidden md:inline xl:hidden" title="Wochenende &amp; Feiertage">WE &amp; Feiertage</span>
-            </label>
+            <details className="relative">
+              <summary
+                className={`flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg border px-3 font-semibold ${hideWeekends || hideHolidays ? "border-brand-600 bg-brand-50 text-brand-800" : "border-line hover:bg-slate-50"}`}
+                title="Wochenende und Feiertage ein- oder ausblenden"
+              >
+                <span aria-hidden>⚙</span> Tage
+                {(hideWeekends || hideHolidays) && (
+                  <span className="rounded-full bg-brand-700 px-2 text-xs leading-5 text-white">{hideWeekends && hideHolidays ? "WE + FT aus" : hideWeekends ? "WE aus" : "FT aus"}</span>
+                )}{" "}
+                ▾
+              </summary>
+              <div className="absolute left-0 z-40 mt-1 w-64 max-w-[calc(100vw-2rem)] rounded-xl bg-white p-2 shadow-xl ring-1 ring-line">
+                <p className="px-2 pb-1 text-xs text-muted">Angezeigte Tage in der Planung</p>
+                <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-2 hover:bg-slate-50">
+                  <input type="checkbox" className="size-5 accent-brand-600" checked={!hideWeekends} onChange={(e) => toggleHide("weekends", !e.target.checked)} />
+                  Wochenende (Sa/So)
+                </label>
+                <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-2 hover:bg-slate-50">
+                  <input type="checkbox" className="size-5 accent-brand-600" checked={!hideHolidays} onChange={(e) => toggleHide("holidays", !e.target.checked)} />
+                  Feiertage (Bayern)
+                </label>
+              </div>
+            </details>
             <details className="relative">
               <summary className={`flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg border px-3 font-semibold ${hiddenDeps.length ? "border-brand-600 bg-brand-50 text-brand-800" : "border-line hover:bg-slate-50"}`}>
                 Abteilungen{hiddenDeps.length > 0 && <span className="rounded-full bg-brand-700 px-2 text-xs leading-5 text-white">{hiddenDeps.length} aus</span>} ▾

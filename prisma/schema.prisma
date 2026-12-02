@@ -47,6 +47,8 @@ model User {
   mustChangePassword Boolean @default(false)
   /// Benutzereinstellung: Wochenende in der Planung ausblenden
   hideWeekends     Boolean   @default(false)
+  /// Benutzereinstellung: Feiertage in der Planung ausblenden
+  hideHolidays     Boolean   @default(false)
   /// Benutzereinstellung: "cards" | "timeline"
   planningView     String    @default("cards")
   /// geheimer Schlüssel für das Kalender-Abo (iCal) – Link ohne Anmeldung

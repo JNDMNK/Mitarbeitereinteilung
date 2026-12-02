@@ -35,7 +35,7 @@ export default async function AccountPage() {
             )}
           </dl>
           <h2 className="mb-3 mt-6 text-lg font-bold">Ansicht</h2>
-          <PreferencesForm hideWeekends={user.hideWeekends} />
+          <PreferencesForm hideWeekends={user.hideWeekends} hideHolidays={user.hideHolidays} />
           <h2 className="mb-3 mt-6 text-lg font-bold">App auf dem Handy</h2>
           <InstallApp />
           <div className="mt-6">

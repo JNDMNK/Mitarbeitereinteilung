@@ -20,7 +20,7 @@ export default async function PrintPage({ searchParams }: { searchParams: Promis
   const sp = await searchParams;
   const start = isIsoDate(sp.datum) ? sp.datum : todayIso();
   const count = sp.tage === "3" ? 3 : 1;
-  const days = visibleDays(start, user.hideWeekends && count > 1, count);
+  const days = visibleDays(start, count > 1 && { weekends: user.hideWeekends, holidays: user.hideHolidays }, count);
   const [data, settings] = await Promise.all([getPlanningData(days[0], days[days.length - 1]), getSettings()]);
   const idx = buildIndexes(data);
   const logo = logoUrl(settings.logoFile);

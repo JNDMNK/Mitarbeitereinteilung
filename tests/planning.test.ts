@@ -332,3 +332,17 @@ describe("Räume", () => {
     expect(day.poolEmployees.map((p) => p.employee.id)).toEqual(["b"]);
   });
 });
+
+describe("Wochenende und Feiertage getrennt ausblenden", () => {
+  // 25./26.12.2026 = Fr/Sa (Weihnachten), 27.12. = So
+  it("nur Wochenende aus: Feiertag am Freitag bleibt sichtbar", () => {
+    expect(visibleDays("2026-12-24", { weekends: true, holidays: false }, 3)).toEqual(["2026-12-24", "2026-12-25", "2026-12-28"]);
+  });
+  it("nur Feiertage aus: Samstag (2. Weihnachtstag) fehlt, Sonntag bleibt", () => {
+    expect(visibleDays("2026-12-24", { weekends: false, holidays: true }, 3)).toEqual(["2026-12-24", "2026-12-27", "2026-12-28"]);
+  });
+  it("true blendet beides aus (wie bisher)", () => {
+    expect(stepDay("2026-12-24", 1, true)).toBe("2026-12-28");
+    expect(stepDay("2026-12-24", 1, { weekends: true, holidays: false })).toBe("2026-12-25");
+  });
+});
