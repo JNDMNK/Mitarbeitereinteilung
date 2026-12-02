@@ -20,6 +20,7 @@ import type { PlanningData, PSite } from "@/lib/planning-types";
 import { api, ApiClientError } from "@/lib/api-client";
 import type { DayView, Indexes } from "@/lib/planning-view";
 import { formatMinutes, gridOptions } from "@/lib/time";
+import { stepDay } from "@/lib/planning-days";
 
 export type Sheet =
   | { kind: "employee"; date: string; employeeId: string }
@@ -35,7 +36,7 @@ export type Sheet =
   /** nach Drag & Drop eines Fahrzeugs auf eine Baustelle */
   | { kind: "dropTime"; drag: Extract<DragData, { type: "vehicle" }>; toDate: string; toSiteId: string; copy: boolean }
   | { kind: "copyEmployee"; date: string; employeeId: string }
-  | { kind: "copyVehicle"; date: string; vehicleId: string; assignmentId?: string }
+  | { kind: "copyVehicle"; date: string; vehicleId: string; assignmentId?: string; move?: boolean }
   | { kind: "copyDay"; date: string }
   | { kind: "outage"; date: string; vehicleId: string }
   | { kind: "editSite"; date: string; siteId: string };
@@ -354,6 +355,11 @@ export function PlanningSheets({ sheet, setSheet, data, idx, days, canEdit, run,
                   🔧 {slotIn(day, v.id)?.unavailable?.outage ? "Ausfall bearbeiten / beenden …" : "In Werkstatt / Ausfall eintragen …"}
                 </Action>
               )}
+              {vd && v.kind !== "ROOM" && (
+                <Action onClick={() => setSheet({ kind: "copyVehicle", date: sheet.date, vehicleId: v.id, assignmentId: a?.id, move: true })}>
+                  ⇢ {a ? "Einsatz mit Besatzung auf anderen Tag verschieben …" : "Mit Besatzung auf anderen Tag verschieben …"}
+                </Action>
+              )}
               {vd && (
                 <Action onClick={() => setSheet({ kind: "copyVehicle", date: sheet.date, vehicleId: v.id, assignmentId: a?.id })}>
                   ⧉ {a ? "Einsatz mit Besatzung auf anderen Tag kopieren …" : v.kind === "ROOM" ? "Personen auf anderen Tag kopieren …" : "Mit Besatzung auf anderen Tag kopieren …"}
@@ -663,17 +669,28 @@ export function PlanningSheets({ sheet, setSheet, data, idx, days, canEdit, run,
     const vd = data.vehicleDays.find((x) => x.date === sheet.date && x.vehicleId === v.id);
     const a = sheet.assignmentId ? vd?.assignments.find((x) => x.id === sheet.assignmentId) : undefined;
     const site = a ? idx.sites.get(a.siteId) : undefined;
+    const move = !!sheet.move;
+    // Zieltage: sichtbare Tage und die nächsten Arbeitstage (auch wenn sie nicht angezeigt werden)
+    const nextDays: string[] = [];
+    for (let d = sheet.date, i = 0; i < 6; i++) nextDays.push((d = stepDay(d, 1, true)));
+    const targets = [...new Set([...otherDays, ...nextDays])].filter((d) => d !== sheet.date).sort();
+    const verb = move ? "verschieben" : "kopieren";
     return (
-      <Dialog open onClose={close} title={`${v.licensePlate} kopieren`}>
+      <Dialog open onClose={close} title={`${v.licensePlate} ${verb}`}>
         <div className="space-y-2">
           <p className="text-muted">
-            {a && site ? `„${site.name}“ ${timeRange(a.startMin, a.endMin)} mit Besatzung` : "Fahrzeug mit Besatzung (ohne Baustelle)"} kopieren nach:
+            {a && site ? `„${site.name}“ ${timeRange(a.startMin, a.endMin)} mit Besatzung` : "Fahrzeug mit Besatzung (ohne Baustelle)"} {verb} nach:
           </p>
-          {otherDays.map((d) => (
+          {move && <p className="text-sm text-muted">Am {dateLabel} wird der Einsatz entfernt. Wer am Zieltag abwesend oder schon eingeteilt ist, wird ausgelassen und gemeldet.</p>}
+          {targets.map((d) => (
             <Action
               key={d}
               disabled={busy || !!slotIn(days.get(d), v.id)?.unavailable}
               onClick={async () => {
+                if (move && a) {
+                  const ask = fixedConfirmText(a, `auf ${formatDayShort(d)} verschieben`);
+                  if (ask && !confirm(ask)) return;
+                }
                 close();
                 await run(
                   "vehicle-transfer",
@@ -685,13 +702,15 @@ export function PlanningSheets({ sheet, setSheet, data, idx, days, canEdit, run,
                     fromVersion: vd?.version ?? null,
                     toSiteId: a?.siteId ?? null,
                     ...(a ? { startMin: a.startMin, endMin: a.endMin } : {}),
-                    copy: true,
+                    copy: !move,
                   },
-                  `${v.licensePlate} nach ${formatDayShort(d)} kopiert.`,
+                  `${v.licensePlate} nach ${formatDayShort(d)} ${move ? "verschoben" : "kopiert"}.`,
                 );
               }}
             >
               {formatDayShort(d)}
+              {d === stepDay(sheet.date, 1, true) && <span className="ml-auto text-sm font-normal text-muted">nächster Arbeitstag</span>}
+              {!days.has(d) && <span className="text-sm font-normal text-muted">(nicht angezeigt)</span>}
             </Action>
           ))}
         </div>
