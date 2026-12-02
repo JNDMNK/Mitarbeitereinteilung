@@ -5,7 +5,7 @@ import { createAbsenceType, listAbsenceTypes } from "@/server/services/masterdat
 // Lesen: alle eingeloggten Benutzer (wird für Planung/Anzeige gebraucht)
 export const GET = apiRoute({ permission: "planning.view" }, async () => ({ absenceTypes: await listAbsenceTypes() }));
 
-export const POST = apiRoute({ permission: "admin.masterdata" }, async ({ req, session }) => {
+export const POST = apiRoute({ permission: "masterdata.edit" }, async ({ req, session }) => {
   const input = await parseJson(req, absenceTypeSchema);
   return { absenceType: await createAbsenceType(session.user.id, input) };
 });

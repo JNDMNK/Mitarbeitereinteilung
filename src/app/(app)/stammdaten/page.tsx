@@ -12,7 +12,7 @@ const SECTIONS: { href: string; title: string; text: string; permission: Permiss
   { href: "/stammdaten/raeume", title: "Räume", text: "Lager, Schulungsraum … (ganztägig, ohne Baustelle)", permission: "masterdata.edit" },
   { href: "/stammdaten/baustellen", title: "Baustellen", text: "Adresse, Kunde, Zeitraum, Status", permission: "masterdata.edit" },
   { href: "/stammdaten/abteilungen", title: "Abteilungen", text: "Name und Farbe", permission: "admin.masterdata" },
-  { href: "/stammdaten/abwesenheitsarten", title: "Abwesenheitsarten", text: "Urlaub, Krank, Berufsschule …", permission: "admin.masterdata" },
+  { href: "/stammdaten/abwesenheitsarten", title: "Abwesenheitsarten", text: "Urlaub, Krank, Berufsschule …", permission: "masterdata.edit" },
   { href: "/stammdaten/benutzer", title: "Benutzer", text: "Logins, Rollen, Passwörter", permission: "admin.users" },
   { href: "/protokoll", title: "Änderungsprotokoll", text: "Wer hat wann was eingeteilt oder geändert", permission: "audit.view" },
 ];

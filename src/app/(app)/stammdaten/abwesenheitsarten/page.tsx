@@ -9,7 +9,7 @@ import { listAbsenceTypes } from "@/server/services/masterdata/departments";
 export const metadata: Metadata = { title: "Abwesenheitsarten" };
 
 export default async function AbsenceTypesPage() {
-  await requirePagePermission("admin.masterdata");
+  await requirePagePermission("masterdata.edit");
   const types = await listAbsenceTypes();
   return (
     <>
