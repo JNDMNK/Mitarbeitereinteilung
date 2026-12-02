@@ -249,7 +249,7 @@ export function DayColumn({ day, idx, today, canEdit, ownEmployeeId, open, poolI
                 className="space-y-1 py-1.5 pr-2 pl-4"
               >
                 <div className="flex items-center gap-2">
-                  <span className="shrink-0 rounded bg-slate-800 px-1.5 font-mono text-xs leading-6 font-bold text-white">
+                  <span className="shrink-0 rounded-md bg-slate-100 px-1.5 font-mono text-xs leading-6 font-semibold text-slate-800 ring-1 ring-slate-300" title="Arbeitszeit auf der Baustelle">
                     {timeRange(it.assignment.startMin, it.assignment.endMin)}
                   </span>
                   <FixedBadge a={it.assignment} />
