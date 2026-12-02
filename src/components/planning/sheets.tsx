@@ -25,7 +25,8 @@ import { holidayName, isDayOff } from "@/lib/holidays";
 
 export type Sheet =
   | { kind: "employee"; date: string; employeeId: string }
-  | { kind: "vehicle"; date: string; vehicleId: string; assignmentId?: string }
+  /** fromTimeline: Zeitleiste hat keinen ✏️ an der Baustelle → Bearbeiten im Menü anbieten */
+  | { kind: "vehicle"; date: string; vehicleId: string; assignmentId?: string; fromTimeline?: boolean }
   | { kind: "pickVehicleForEmployee"; date: string; employeeId: string }
   | { kind: "pickEmployeeForVehicle"; date: string; vehicleId: string }
   | { kind: "pickSite"; date: string; vehicleId: string; assignmentId?: string }
@@ -327,9 +328,11 @@ export function PlanningSheets({ sheet, setSheet, data, idx, days, canEdit, run,
               {a && site && (
                 <>
                   <Action onClick={() => setSheet({ kind: "time", date: sheet.date, vehicleId: v.id, siteId: site.id, assignmentId: a.id })}>🕒 Zeit / 📌 Termin / 📅 weitere Tage …</Action>
-                  <Action onClick={() => setSheet({ kind: "editSite", date: sheet.date, siteId: site.id })}>
-                    ✏️ {site.adHoc ? "Freien Eintrag" : "Baustelle"} „{site.name}“ bearbeiten …
-                  </Action>
+                  {sheet.fromTimeline && (
+                    <Action onClick={() => setSheet({ kind: "editSite", date: sheet.date, siteId: site.id })}>
+                      ✏️ {site.adHoc ? "Freien Eintrag" : "Baustelle"} „{site.name}“ bearbeiten …
+                    </Action>
+                  )}
                   <Action
                     onClick={() => {
                       const ask = fixedConfirmText(a, "auf eine andere Baustelle setzen");

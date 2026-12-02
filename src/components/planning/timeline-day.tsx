@@ -268,7 +268,7 @@ function Track({
           trackRef={ref}
           idx={idx}
           canEdit={canEdit}
-          onOpen={() => open({ kind: "vehicle", date, vehicleId, assignmentId: a.id })}
+          onOpen={() => open({ kind: "vehicle", date, vehicleId, assignmentId: a.id, fromTimeline: true })}
           updateTime={updateTime}
           notifyError={notifyError}
         />
