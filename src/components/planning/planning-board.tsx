@@ -81,6 +81,27 @@ function Board({ initialStart, initialData, today, canEdit, ownEmployeeId, hideW
     return () => ro.disconnect();
   }, []);
 
+  // Aufklappmenüs (⚙ Tage, Abteilungen) und das ⚙-Feld am Handy: Klick daneben oder Esc schließt sie
+  useEffect(() => {
+    function closeOutside(target: EventTarget | null) {
+      const node = target instanceof Node ? target : null;
+      for (const d of document.querySelectorAll<HTMLDetailsElement>("details[data-dropdown][open]")) {
+        if (!node || !d.contains(node)) d.open = false;
+      }
+      if (!node || !barRef.current?.contains(node)) setShowOptions(false);
+    }
+    const onPointer = (e: PointerEvent) => closeOutside(e.target);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeOutside(null);
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, []);
+
   // Karten: 3 Tage nebeneinander, Zeitleiste: ein Tag in voller Breite
   const dayCount = view === "timeline" ? 1 : 3;
   const days = useMemo(() => visibleDays(start, hide, dayCount), [start, hide, dayCount]);
@@ -326,7 +347,7 @@ function Board({ initialStart, initialData, today, canEdit, ownEmployeeId, hideW
             ⚙
           </button>
           <div id="planning-options" className={`${showOptions ? "flex" : "hidden"} w-full flex-wrap items-center gap-2 md:flex md:w-auto`}>
-            <details className="relative">
+            <details className="relative" data-dropdown>
               <summary
                 className={`flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg border px-3 font-semibold ${hideWeekends || hideHolidays ? "border-brand-600 bg-brand-50 text-brand-800" : "border-line hover:bg-slate-50"}`}
                 title="Wochenende und Feiertage ein- oder ausblenden"
@@ -349,7 +370,7 @@ function Board({ initialStart, initialData, today, canEdit, ownEmployeeId, hideW
                 </label>
               </div>
             </details>
-            <details className="relative">
+            <details className="relative" data-dropdown>
               <summary className={`flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg border px-3 font-semibold ${hiddenDeps.length ? "border-brand-600 bg-brand-50 text-brand-800" : "border-line hover:bg-slate-50"}`}>
                 Abteilungen{hiddenDeps.length > 0 && <span className="rounded-full bg-brand-700 px-2 text-xs leading-5 text-white">{hiddenDeps.length} aus</span>} ▾
               </summary>
