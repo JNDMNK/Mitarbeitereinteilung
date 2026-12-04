@@ -5,6 +5,10 @@ import path from "node:path";
 import type BetterSqlite3 from "better-sqlite3";
 
 // Gleiche Logik wie scripts/migrate.mjs (Container-Start), hier für den Backup-Import.
+//
+// Die fs-Aufrufe tragen `turbopackIgnore`: Der Pfad wird erst zur Laufzeit bestimmt, und ohne
+// den Kommentar würde das Output-Tracing das ganze Projekt (src, tests, docs, data …) nach
+// .next/standalone kopieren. prisma/migrations kopiert das Dockerfile selbst nach /app.
 
 export function migrationsDir(): string {
   return process.env.MIGRATIONS_DIR ?? path.resolve(process.cwd(), "prisma/migrations");
@@ -12,9 +16,9 @@ export function migrationsDir(): string {
 
 export function knownMigrations(): string[] {
   const dir = migrationsDir();
-  if (!existsSync(dir)) return [];
-  return readdirSync(dir, { withFileTypes: true })
-    .filter((d) => d.isDirectory() && existsSync(path.join(dir, d.name, "migration.sql")))
+  if (!existsSync(/*turbopackIgnore: true*/ dir)) return [];
+  return readdirSync(/*turbopackIgnore: true*/ dir, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && existsSync(/*turbopackIgnore: true*/ path.join(dir, d.name, "migration.sql")))
     .map((d) => d.name)
     .sort();
 }
@@ -33,7 +37,7 @@ export function applyPendingMigrations(db: BetterSqlite3.Database): string[] {
   const applied: string[] = [];
   for (const name of knownMigrations()) {
     if (done.has(name)) continue;
-    const sql = readFileSync(path.join(migrationsDir(), name, "migration.sql"), "utf8");
+    const sql = readFileSync(/*turbopackIgnore: true*/ path.join(migrationsDir(), name, "migration.sql"), "utf8");
     const checksum = createHash("sha256").update(sql).digest("hex");
     const id = randomUUID();
     db.prepare(`INSERT INTO "_prisma_migrations" (id, checksum, migration_name, started_at, applied_steps_count) VALUES (?, ?, ?, ?, 0)`).run(
