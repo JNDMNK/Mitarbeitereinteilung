@@ -12,9 +12,10 @@ export function migrationsDir(): string {
 
 export function knownMigrations(): string[] {
   const dir = migrationsDir();
-  if (!existsSync(dir)) return [];
-  return readdirSync(dir, { withFileTypes: true })
-    .filter((d) => d.isDirectory() && existsSync(path.join(dir, d.name, "migration.sql")))
+  // turbopackIgnore: Ordner wird im Dockerfile separat kopiert – nicht das ganze Projekt ins Image tracen
+  if (!existsSync(/*turbopackIgnore: true*/ dir)) return [];
+  return readdirSync(/*turbopackIgnore: true*/ dir, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && existsSync(/*turbopackIgnore: true*/ path.join(dir, d.name, "migration.sql")))
     .map((d) => d.name)
     .sort();
 }
@@ -33,7 +34,7 @@ export function applyPendingMigrations(db: BetterSqlite3.Database): string[] {
   const applied: string[] = [];
   for (const name of knownMigrations()) {
     if (done.has(name)) continue;
-    const sql = readFileSync(path.join(migrationsDir(), name, "migration.sql"), "utf8");
+    const sql = readFileSync(/*turbopackIgnore: true*/ path.join(migrationsDir(), name, "migration.sql"), "utf8");
     const checksum = createHash("sha256").update(sql).digest("hex");
     const id = randomUUID();
     db.prepare(`INSERT INTO "_prisma_migrations" (id, checksum, migration_name, started_at, applied_steps_count) VALUES (?, ?, ?, ?, 0)`).run(
