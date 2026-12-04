@@ -28,13 +28,24 @@ type Site = {
 
 const STATUS_TONE: Record<SiteStatus, "slate" | "green" | "amber"> = { PLANNED: "amber", ACTIVE: "green", DONE: "slate" };
 
-export function SiteAdmin({ sites, isAdmin = false, autoDeleteDays = 0 }: { sites: Site[]; isAdmin?: boolean; autoDeleteDays?: number }) {
+export function SiteAdmin({
+  sites,
+  isAdmin = false,
+  autoDeleteDays = 0,
+  editId,
+}: {
+  sites: Site[];
+  isAdmin?: boolean;
+  autoDeleteDays?: number;
+  /** direkt den Bearbeiten-Dialog öffnen (Link aus dem Bauzeitenplan) */
+  editId?: string;
+}) {
   const page = useSave();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<"" | SiteStatus>("");
   const [showInactive, setShowInactive] = useState(false);
-  const [showAdHoc, setShowAdHoc] = useState(false);
-  const [editing, setEditing] = useState<Site | "new" | null>(null);
+  const [showAdHoc, setShowAdHoc] = useState(() => !!sites.find((s) => s.id === editId)?.adHoc);
+  const [editing, setEditing] = useState<Site | "new" | null>(() => sites.find((s) => s.id === editId) ?? null);
   const today = todayIso();
   const adHocCount = sites.filter((s) => s.adHoc && s.active).length;
 

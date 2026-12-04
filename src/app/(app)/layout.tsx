@@ -26,17 +26,20 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <meta name="csrf-token" content={session.csrfToken} />
       <header className="no-print sticky top-0 z-30 bg-brand-700 pt-[env(safe-area-inset-top)] text-white shadow">
         <div className="mx-auto flex h-14 max-w-screen-2xl items-center gap-4 pr-[max(0.75rem,env(safe-area-inset-right))] pl-[max(0.75rem,env(safe-area-inset-left))] md:px-6">
-          <Link href="/" className="min-w-0">
+          <Link href="/" className="min-w-0 md:shrink-0 xl:shrink">
             <Brand companyName={settings?.companyName ?? "Einteilung"} logoUrl={logoUrl(settings?.logoFile ?? null)} />
           </Link>
           <DesktopNav items={items} />
-          <div className="ml-auto flex items-center gap-2">
-            <Link href="/konto" className="hidden rounded-lg px-3 py-2 text-right leading-tight hover:bg-white/10 md:block">
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <Link href="/konto" className="hidden rounded-lg px-3 py-2 text-right leading-tight hover:bg-white/10 xl:block">
               <span className="block font-semibold">{displayName}</span>
               <span className="block text-xs text-white/80">{ROLE_LABELS[user.role]}</span>
             </Link>
             <span className="text-sm text-white/85 md:hidden">{displayName}</span>
-            <div className="hidden md:block">
+            <Link href="/konto" className="hidden min-h-11 min-w-11 items-center justify-center rounded-lg text-xl hover:bg-white/10 md:flex xl:hidden" title={`Konto: ${displayName}`} aria-label="Konto">
+              ⚙️
+            </Link>
+            <div className="hidden xl:block">
               <LogoutButton variant="ghost" className="text-white hover:bg-white/10" />
             </div>
           </div>

@@ -17,8 +17,8 @@ export function Brand({ companyName, logoUrl, size = "sm" }: { companyName: stri
           <img src={logoUrl} alt="" className="h-full max-w-28 object-contain" />
         </span>
       )}
-      {/* Mit Logo auf dem Handy nur das Logo zeigen (Platz) */}
-      <span className={`truncate text-lg font-bold ${logoUrl ? "hidden md:inline" : ""}`}>{companyName}</span>
+      {/* Mit Logo nur auf breiten Bildschirmen zusätzlich den Namen zeigen (Platz für das Menü) */}
+      <span className={`truncate text-lg font-bold ${logoUrl ? "hidden xl:inline" : ""}`}>{companyName}</span>
     </span>
   );
 }

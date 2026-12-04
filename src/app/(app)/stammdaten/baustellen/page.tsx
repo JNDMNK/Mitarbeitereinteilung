@@ -9,16 +9,17 @@ import { SiteAdmin } from "./site-admin";
 
 export const metadata: Metadata = { title: "Baustellen" };
 
-export default async function SitesPage() {
+export default async function SitesPage({ searchParams }: { searchParams: Promise<{ bearbeiten?: string }> }) {
   const session = await requirePagePermission("masterdata.edit");
   const settings = await getSettings();
   const sites = await listSites();
+  const { bearbeiten } = await searchParams;
   return (
     <>
       <LiveRefresh scopes={["masterdata"]} />
       <BackLink />
       <PageHeader title="Baustellen" />
-      <SiteAdmin autoDeleteDays={settings.autoDeleteSiteDays} sites={sites} isAdmin={session.user.role === "ADMIN"} />
+      <SiteAdmin autoDeleteDays={settings.autoDeleteSiteDays} sites={sites} isAdmin={session.user.role === "ADMIN"} editId={bearbeiten} />
     </>
   );
 }

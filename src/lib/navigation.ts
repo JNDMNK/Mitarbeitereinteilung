@@ -5,6 +5,7 @@ export type NavItem = { href: string; label: string; short: string; permission: 
 export const NAV_ITEMS: NavItem[] = [
   { href: "/meine-einteilung", label: "Meine Einteilung", short: "Meine", permission: "planning.view", icon: "👤" },
   { href: "/planung", label: "Planung", short: "Planung", permission: "planning.view", icon: "📅" },
+  { href: "/bauzeiten", label: "Bauzeiten", short: "Bauzeit", permission: "masterdata.edit", icon: "📊" },
   { href: "/abwesenheiten", label: "Abwesenheiten", short: "Abwesend", permission: "absences.view", icon: "🏖️" },
   { href: "/stammdaten", label: "Stammdaten", short: "Daten", permission: "masterdata.edit", icon: "🗂️" },
   { href: "/protokoll", label: "Protokoll", short: "Protokoll", permission: "audit.view", icon: "📜", desktopOnly: true },

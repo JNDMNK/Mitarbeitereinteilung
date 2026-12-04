@@ -11,17 +11,18 @@ function isActive(pathname: string, href: string) {
 export function DesktopNav({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
   return (
-    <nav className="hidden items-center gap-1 md:flex" aria-label="Hauptnavigation">
+    <nav className="hidden shrink-0 items-center gap-0.5 md:flex xl:gap-1" aria-label="Hauptnavigation">
       {items.map((item) => (
         <Link
           key={item.href}
           href={item.href}
           aria-current={isActive(pathname, item.href) ? "page" : undefined}
-          className={`rounded-lg px-3 py-2 font-semibold ${
+          className={`rounded-lg px-2 py-2 text-[15px] font-semibold whitespace-nowrap xl:px-3 xl:text-base ${
             isActive(pathname, item.href) ? "bg-white/20 text-white" : "text-white/85 hover:bg-white/10 hover:text-white"
           }`}
         >
-          {item.label}
+          <span className="lg:hidden">{item.short}</span>
+          <span className="hidden lg:inline">{item.label}</span>
         </Link>
       ))}
     </nav>
