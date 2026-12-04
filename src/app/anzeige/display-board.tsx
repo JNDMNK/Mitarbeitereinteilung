@@ -152,6 +152,34 @@ function Section({ title, children, tone = "slate" }: { title: string; children:
   );
 }
 
+/** Kennzeichen mit Mindestbreite, damit die Namen untereinander bündig stehen */
+function Plate({ plate }: { plate: string }) {
+  return <span className="min-w-[3.6rem] rounded border-[0.12rem] border-ink px-[0.25rem] text-center font-mono text-[0.85rem] font-bold whitespace-nowrap">{plate}</span>;
+}
+
+/** natürliche Sortierung nach Kennzeichen (RN25 vor RN120) */
+const byPlate = (a: DVehicle, b: DVehicle) => a.plate.localeCompare(b.plate, "de", { numeric: true });
+
+/** Fahrzeuge ohne Baustelle: Kacheln im Raster, nach Kennzeichen sortiert */
+function IdleVehicles({ vehicles }: { vehicles: DVehicle[] }) {
+  return (
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-[0.3rem]">
+      {[...vehicles].sort(byPlate).map((v) => (
+        <div key={v.id} className="flex items-start gap-[0.35rem] rounded-[0.35rem] bg-white px-[0.35rem] py-[0.25rem] ring-1 ring-line">
+          <Plate plate={v.plate} />
+          <div className="flex min-w-0 flex-1 flex-wrap gap-[0.25rem]">
+            {v.crew.map((p) => (
+              <Person key={p.id} p={p} />
+            ))}
+            {v.note && <span className="w-full text-[0.8rem] text-muted italic">{v.note}</span>}
+            {v.warning && <span className="w-full text-[0.8rem] font-semibold text-red-700">⚠ {v.warning}</span>}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function VehicleLine({ v }: { v: DVehicle }) {
   return (
     <div className="flex flex-wrap items-center gap-[0.25rem] py-[0.15rem]">
@@ -164,7 +192,7 @@ function VehicleLine({ v }: { v: DVehicle }) {
       {v.isRoom ? (
         <span className="text-[0.95rem] font-semibold">🏠 {v.name}</span>
       ) : (
-        <span className="rounded border-[0.12rem] border-ink px-[0.25rem] font-mono text-[0.85rem] font-bold whitespace-nowrap">{v.plate}</span>
+        <Plate plate={v.plate} />
       )}
       {v.crew.length === 0 ? <span className="text-[0.9rem] text-muted">ohne Besatzung</span> : v.crew.map((p) => <Person key={p.id} p={p} />)}
       {v.fixedNote && <span className="w-full text-[0.8rem] font-semibold text-amber-900">📌 {v.fixedNote}</span>}
@@ -260,9 +288,7 @@ function DayBody({ day }: { day: DDay }) {
 
       {day.idleVehicles.length > 0 && (
         <Section title="Fahrzeuge ohne Baustelle">
-          {day.idleVehicles.map((v) => (
-            <VehicleLine key={v.id} v={v} />
-          ))}
+          <IdleVehicles vehicles={day.idleVehicles} />
         </Section>
       )}
 
