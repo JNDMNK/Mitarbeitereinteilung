@@ -196,6 +196,11 @@ export function DayColumn({ day, idx, today, canEdit, ownEmployeeId, open, poolI
               <h3 className="leading-tight font-bold">
                 {g.site.name}
               </h3>
+              {g.site.managerId && idx.managers.get(g.site.managerId) && (
+                <div className="truncate text-xs font-semibold text-ink/80">
+                  👷 {idx.managers.get(g.site.managerId)!.name}
+                </div>
+              )}
               {(g.site.orderNumber || g.site.customer) && (
                 <div className="truncate text-xs font-semibold text-muted">
                   {g.site.orderNumber && <span className="font-mono">Projekt-Nr. {g.site.orderNumber}</span>}

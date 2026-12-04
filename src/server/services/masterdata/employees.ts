@@ -24,6 +24,9 @@ export const employeeSelect = {
   availableUntil: true,
   workDays: true,
   skills: true,
+  assignable: true,
+  color: true,
+  showMyPlanning: true,
   active: true,
   version: true,
   department: { select: { id: true, name: true, color: true } },
@@ -88,6 +91,12 @@ export async function updateEmployee(actorId: string, id: string, input: z.infer
     const res = await tx.employee.updateMany({ where: { id, version }, data: { ...data, ...deactivation(cur.active, data.active), version: { increment: 1 } } });
     if (res.count !== 1) throw conflict();
 
+    // neue Meister-Farbe auf seine Baustellen übertragen
+    let recolored = 0;
+    if (data.color && data.color !== cur.color) {
+      recolored = (await tx.site.updateMany({ where: { managerId: id }, data: { color: data.color, version: { increment: 1 } } })).count;
+    }
+
     let deactivatedUser: string | null = null;
     if (data.active === false && cur.active && cur.user?.active) {
       // Login eines ausgeschiedenen Mitarbeiters ebenfalls sperren
@@ -111,10 +120,17 @@ export async function updateEmployee(actorId: string, id: string, input: z.infer
         availableUntil: "im Betrieb bis",
         workDays: "Arbeitstage",
         skills: "Führerscheine/Qualifikationen",
+        assignable: "Einteilbar",
+        color: "Meister-Farbe",
+        showMyPlanning: "Meine Einteilung sichtbar",
         active: "Status",
       },
       (key, v) =>
-        key === "qualification"
+        typeof v === "boolean"
+          ? v
+            ? "ja"
+            : "nein"
+          : key === "qualification"
           ? (QUALIFICATION_LABELS[v as Qualification] ?? String(v))
           : key === "departmentId"
             ? depName(v)
@@ -126,6 +142,7 @@ export async function updateEmployee(actorId: string, id: string, input: z.infer
               ? "–"
               : String(v),
     );
+    if (recolored) changes.push(`Farbe auf ${recolored} Baustelle(n) übernommen`);
     if (deactivatedUser) changes.push(`Login "${cur.user!.username}" gesperrt`);
     await audit(tx, {
       userId: actorId,

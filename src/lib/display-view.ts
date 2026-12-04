@@ -9,7 +9,7 @@ import { buildDay, buildIndexes, type VehicleSlot } from "./planning-view";
 export type DPerson = { id: string; name: string; badge: string; quali: string; color: string };
 export type DDistribution = { id: string; name: string; orderNumber: string | null; status: string; dueToday: boolean };
 export type DVehicle = { id: string; plate: string; name: string; isRoom: boolean; time?: string; note?: string | null; fixed?: string | null; fixedNote?: string | null; crew: DPerson[]; warning?: string; distributions?: DDistribution[] };
-export type DSite = { id: string; name: string; orderNumber: string | null; address: string | null; color: string; vehicles: DVehicle[] };
+export type DSite = { id: string; name: string; orderNumber: string | null; address: string | null; color: string; manager?: string | null; vehicles: DVehicle[] };
 export type DDay = {
   date: string;
   short: string;
@@ -73,6 +73,7 @@ export function buildDisplayDays(data: PlanningData, days: string[], today: stri
         orderNumber: g.site.orderNumber,
         address: g.site.address,
         color: g.site.color,
+        manager: g.site.managerId ? (idx.managers.get(g.site.managerId)?.name ?? null) : null,
         vehicles: g.items.map((it) => ({
           ...vehicle(it, timeRange(it.assignment.startMin, it.assignment.endMin), it.assignment.note),
           fixed: fixedLabel(it.assignment),

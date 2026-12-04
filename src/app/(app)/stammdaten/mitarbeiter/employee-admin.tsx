@@ -8,7 +8,7 @@ import { Field, Input, Select } from "@/components/ui/field";
 import { api } from "@/lib/api-client";
 import { LICENSES, parseSkills, PASSWORD_MIN_LENGTH, QUALIFICATION_LABELS, QUALIFICATIONS, SKILLS, WEEKDAY_OPTIONS, workDaysText, type Qualification } from "@/lib/constants";
 import { formatDate, todayIso } from "@/lib/dates";
-import { AutoDeleteTag, ColorDot, FormActions, ListBox, matches, MessageBar, Row, str, Tag, toggleActive, Toolbar, useSave } from "@/components/masterdata/shared";
+import { AutoDeleteTag, ColorDot, ColorField, FormActions, ListBox, matches, MessageBar, Row, str, Tag, toggleActive, Toolbar, useSave } from "@/components/masterdata/shared";
 
 type Employee = {
   id: string;
@@ -23,6 +23,9 @@ type Employee = {
   availableUntil: string | null;
   workDays: string | null;
   skills: string;
+  assignable: boolean;
+  color: string | null;
+  showMyPlanning: boolean;
   active: boolean;
   version: number;
   department: { id: string; name: string; color: string };
@@ -178,6 +181,14 @@ export function EmployeeAdmin({
                   {(LICENSES as readonly string[]).includes(c) ? `🚗 ${c}` : (SKILLS.find((x) => x.code === c)?.label ?? c)}
                 </Tag>
               ))}
+              {e.qualification === "MEISTER" && e.color && (
+                <Tag tone="slate">
+                  <span className="mr-1 inline-block size-2.5 rounded-full align-middle" style={{ backgroundColor: e.color }} aria-hidden />
+                  Baustellen-Farbe
+                </Tag>
+              )}
+              {!e.assignable && <Tag tone="amber">nicht einteilbar</Tag>}
+              {!e.showMyPlanning && <Tag>ohne „Meine Einteilung“</Tag>}
               {!e.active && <Tag>inaktiv</Tag>}
                 {!e.active && <AutoDeleteTag deactivatedAt={e.deactivatedAt} days={autoDeleteDays} />}
             </div>
@@ -274,6 +285,10 @@ function EmployeeForm({
   const [shortTouched, setShortTouched] = useState(!!employee);
   const [withLogin, setWithLogin] = useState(false);
   const [qualification, setQualification] = useState(employee?.qualification ?? "GESELLE");
+  const [assignable, setAssignable] = useState(employee?.assignable ?? true);
+  const [useColor, setUseColor] = useState(!!employee?.color);
+  const [showMyPlanning, setShowMyPlanning] = useState(employee?.showMyPlanning ?? true);
+  const isMeister = qualification === "MEISTER";
   const [username, setUsername] = useState("");
   const [userTouched, setUserTouched] = useState(false);
 
@@ -299,6 +314,9 @@ function EmployeeForm({
           availableUntil: str(f, "availableUntil") || null,
           workDays: limited ? workDays.join("") : null,
           skills: f.getAll("skills").map(String),
+          assignable: isMeister ? assignable : true,
+          color: isMeister && useColor ? str(f, "color") : null,
+          showMyPlanning,
         };
         const ok = await form.run(
           () =>
@@ -426,6 +444,37 @@ function EmployeeForm({
           </>
         )}
       </fieldset>
+
+      {isMeister && (
+        <fieldset className="space-y-2 rounded-lg border border-line p-3">
+          <legend className="px-1 text-sm font-semibold">👷 Meister</legend>
+          <label className="flex min-h-11 cursor-pointer items-start gap-3">
+            <input type="checkbox" className="mt-0.5 size-5 accent-brand-600" checked={assignable} onChange={(e) => setAssignable(e.target.checked)} />
+            <span>
+              <span className="font-semibold">Für die Einteilung aktiv</span>
+              <span className="block text-sm text-muted">
+                {assignable ? "Zählt als einteilbare Person und steht in der Planung zur Verfügung." : "Erscheint nicht in der Planung und kann nicht eingeteilt werden."}
+              </span>
+            </span>
+          </label>
+          <label className="flex min-h-11 cursor-pointer items-start gap-3">
+            <input type="checkbox" className="mt-0.5 size-5 accent-brand-600" checked={useColor} onChange={(e) => setUseColor(e.target.checked)} />
+            <span>
+              <span className="font-semibold">Farbe für seine Baustellen</span>
+              <span className="block text-sm text-muted">Alle Baustellen, denen dieser Meister zugeordnet ist, werden in dieser Farbe markiert.</span>
+            </span>
+          </label>
+          {useColor && <ColorField name="color" defaultValue={employee?.color ?? "#7c3aed"} label="Meister-Farbe" />}
+        </fieldset>
+      )}
+
+      <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-line p-3">
+        <input type="checkbox" className="mt-0.5 size-5 accent-brand-600" checked={showMyPlanning} onChange={(e) => setShowMyPlanning(e.target.checked)} />
+        <span>
+          <span className="font-semibold">„Meine Einteilung“ anzeigen</span>
+          <span className="block text-sm text-muted">Ausgeschaltet verschwindet der Menüpunkt „Meine Einteilung“ für den Login dieses Mitarbeiters.</span>
+        </span>
+      </label>
 
       {!employee && (
         <div className="rounded-lg border border-line p-3">

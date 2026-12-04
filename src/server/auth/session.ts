@@ -40,7 +40,7 @@ export type SessionUser = {
   distributionAccess: boolean;
   planningView: string;
   hiddenDepartments: string[];
-  employee: { id: string; firstName: string; lastName: string; shortName: string } | null;
+  employee: { id: string; firstName: string; lastName: string; shortName: string; showMyPlanning: boolean } | null;
 };
 
 export type CurrentSession = {
@@ -82,7 +82,7 @@ export const getSession = cache(async (): Promise<CurrentSession | null> => {
     where: { id },
     include: {
       user: {
-        include: { employee: { select: { id: true, firstName: true, lastName: true, shortName: true } } },
+        include: { employee: { select: { id: true, firstName: true, lastName: true, shortName: true, showMyPlanning: true } } },
       },
     },
   });

@@ -144,6 +144,12 @@ model Employee {
   workDays     String?
   /// Führerscheine und Zusatzqualifikationen, kommagetrennt (z. B. "B,BE,ERSTHELFER")
   skills       String     @default("")
+  /// false = wird in der Planung nicht eingeteilt (z. B. Meister in der Bauleitung)
+  assignable   Boolean    @default(true)
+  /// Farbe des Meisters "#RRGGBB" – seine Baustellen werden in dieser Farbe markiert
+  color        String?
+  /// false = "Meine Einteilung" ist für diesen Mitarbeiter ausgeblendet
+  showMyPlanning Boolean  @default(true)
   active       Boolean    @default(true)
   /// Zeitpunkt der Deaktivierung (für automatisches Löschen)
   deactivatedAt DateTime?
@@ -156,6 +162,7 @@ model Employee {
   crewEntries       CrewMember[]
   defaultDriverOf   Vehicle[]              @relation("VehicleDefaultDriver")
   defaultMemberOf   VehicleDefaultMember[]
+  managedSites      Site[]                 @relation("SiteManager")
 
   @@index([departmentId])
   @@index([active, lastName])
@@ -238,6 +245,9 @@ model Site {
   status      String   @default("PLANNED")
   note        String?
   color       String   // "#RRGGBB"
+  /// zuständiger Meister; dessen Farbe wird für die Baustelle übernommen
+  managerId   String?
+  manager     Employee? @relation("SiteManager", fields: [managerId], references: [id], onDelete: SetNull)
   active      Boolean  @default(true)
   /// Zeitpunkt der Deaktivierung (für automatisches Löschen)
   deactivatedAt DateTime?
@@ -252,6 +262,7 @@ model Site {
 
   @@index([status, active])
   @@index([adHoc, active])
+  @@index([managerId])
 }
 
 model AbsenceType {

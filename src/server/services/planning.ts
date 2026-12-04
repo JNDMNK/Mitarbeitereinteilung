@@ -68,9 +68,10 @@ export async function getPlanningData(from: string, to: string): Promise<Plannin
     vehicleDays.flatMap((v) => [...v.crew.map((c) => c.assignedById), ...v.assignments.map((a) => a.updatedById)]).filter((x): x is string => !!x),
   );
 
-  const [employees, vehicles, sites, planners] = await Promise.all([
+  const [employees, vehicles, sites, planners, managers] = await Promise.all([
     db.employee.findMany({
-      where: { OR: [{ active: true }, { id: { in: [...usedEmployees] } }] },
+      // nicht einteilbare (z. B. Meister in der Bauleitung) gehören nicht in die Planung
+      where: { OR: [{ active: true, assignable: true }, { id: { in: [...usedEmployees] } }] },
       select: {
         id: true,
         firstName: true,
@@ -110,12 +111,18 @@ export async function getPlanningData(from: string, to: string): Promise<Plannin
     }),
     db.site.findMany({
       where: { OR: [{ active: true, status: { not: "DONE" } }, { id: { in: [...usedSites] } }] },
-      select: { id: true, name: true, address: true, customer: true, orderNumber: true, startDate: true, endDate: true, status: true, note: true, color: true, active: true, adHoc: true, version: true },
+      select: { id: true, name: true, address: true, customer: true, orderNumber: true, startDate: true, endDate: true, status: true, note: true, color: true, managerId: true, active: true, adHoc: true, version: true },
       orderBy: { name: "asc" },
     }),
     db.user.findMany({
       where: { id: { in: [...plannerIds] } },
       select: { id: true, username: true, initials: true, employee: { select: { firstName: true, lastName: true, shortName: true } } },
+    }),
+    // Meister für die Zuordnung an Baustellen (auch nicht einteilbare)
+    db.employee.findMany({
+      where: { qualification: "MEISTER", active: true },
+      select: { id: true, firstName: true, lastName: true, shortName: true, color: true },
+      orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
     }),
   ]);
 
@@ -159,6 +166,7 @@ export async function getPlanningData(from: string, to: string): Promise<Plannin
       name: u.employee ? `${u.employee.firstName} ${u.employee.lastName}` : u.username,
     })),
     distributions,
+    managers: managers.map((m) => ({ id: m.id, name: `${m.firstName} ${m.lastName}`, shortName: m.shortName, color: m.color })),
     settings: { defaultStartMin: settings.defaultStartMin, defaultEndMin: settings.defaultEndMin },
   };
 }
@@ -252,6 +260,7 @@ async function ensureVehicleDay(tx: Tx, actorId: string, date: string, vehicleId
     const abs = absences.find((a) => a.employeeId === empId);
     const busy = taken.find((t) => t.employeeId === empId);
     if (!e.active) skipped.push(`${e.shortName} (inaktiv)`);
+    else if (!e.assignable) skipped.push(`${e.shortName} (nicht einteilbar)`);
     else if (!isAvailableOn(e, date)) skipped.push(`${e.shortName} (nicht im Betrieb)`);
     else if (!worksOn(e, date)) skipped.push(`${e.shortName} (arbeitsfrei)`);
     else if (abs) skipped.push(`${e.shortName} (${abs.type.name})`);
@@ -303,6 +312,7 @@ async function assignCrewTx(
 ) {
   const emp = await loadEmployee(tx, p.employeeId);
   if (!emp.active) throw badRequest(`${fullName(emp)} ist deaktiviert.`);
+  if (!emp.assignable) throw badRequest(`${fullName(emp)} ist für die Einteilung deaktiviert (Stammdaten → Mitarbeiter).`);
   const vehicle = await loadVehicle(tx, p.vehicleId);
 
   const current = await tx.crewMember.findUnique({
@@ -830,13 +840,13 @@ async function copyCrewInto(
   toDate: string,
   crew: {
     employeeId: string;
-    employee: { firstName: string; lastName: string; shortName: string; active: boolean; availableFrom: string | null; availableUntil: string | null; workDays: string | null };
+    employee: { firstName: string; lastName: string; shortName: string; active: boolean; assignable?: boolean; availableFrom: string | null; availableUntil: string | null; workDays: string | null };
   }[],
   skipped: { absent: string[]; busy: string[] },
 ) {
   let added = 0;
   for (const c of crew) {
-    if (!c.employee.active) continue;
+    if (!c.employee.active || c.employee.assignable === false) continue;
     if (!worksOn(c.employee, toDate)) {
       skipped.absent.push(`${c.employee.shortName} (arbeitsfrei)`);
       continue;

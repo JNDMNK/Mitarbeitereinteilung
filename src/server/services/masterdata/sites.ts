@@ -5,21 +5,40 @@ import type { siteCreateSchema, siteUpdateSchema } from "@/lib/masterdata-schema
 import type { Role } from "@/lib/roles";
 import { audit } from "../../audit";
 import { publishChange } from "../../events";
-import { db } from "../../db";
+import { db, type Tx } from "../../db";
 import { badRequest, conflict, forbidden, notFound } from "../../errors";
 import { deactivation, describeChanges, summaryWith } from "./changes";
 
 export function listSites() {
   return db.site.findMany({
+    include: { manager: { select: { id: true, firstName: true, lastName: true, shortName: true, color: true } } },
     orderBy: [{ active: "desc" }, { status: "asc" }, { name: "asc" }],
   });
+}
+
+/** Aktive Meister für die Auswahl an der Baustelle */
+export function listManagers() {
+  return db.employee.findMany({
+    where: { active: true, qualification: "MEISTER" },
+    select: { id: true, firstName: true, lastName: true, shortName: true, color: true },
+    orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
+  });
+}
+
+/** Meister prüfen; hat er eine Farbe, gilt sie für die Baustelle */
+async function managerColor(tx: Tx, managerId: string | null | undefined): Promise<string | null> {
+  if (!managerId) return null;
+  const m = await tx.employee.findUnique({ where: { id: managerId }, select: { active: true, qualification: true, color: true } });
+  if (!m || !m.active || m.qualification !== "MEISTER") throw badRequest("Bitte einen aktiven Meister wählen.");
+  return m.color;
 }
 
 const fmtDate = (v: unknown) => (typeof v === "string" && v ? v.split("-").reverse().join(".") : "–");
 
 export async function createSite(actorId: string, input: z.infer<typeof siteCreateSchema>) {
   const result = await db.$transaction(async (tx) => {
-    const s = await tx.site.create({ data: input });
+    const color = (await managerColor(tx, input.managerId)) ?? input.color;
+    const s = await tx.site.create({ data: { ...input, color } });
     await audit(tx, { userId: actorId, action: "site.create", entityType: "Site", entityId: s.id, summary: `Baustelle "${s.name}" angelegt` });
     return s;
   });
@@ -35,15 +54,29 @@ export async function updateSite(actorId: string, id: string, input: z.infer<typ
     const start = data.startDate === undefined ? cur.startDate : data.startDate;
     const end = data.endDate === undefined ? cur.endDate : data.endDate;
     if (start && end && start > end) throw badRequest("Das Ende darf nicht vor dem Beginn liegen.");
+    // Baustelle mit Meister: immer in dessen Farbe
+    const mColor = await managerColor(tx, data.managerId === undefined ? cur.managerId : data.managerId).catch((e) => {
+      if (data.managerId === undefined) return null; // bisheriger Meister inzwischen inaktiv: nicht blockieren
+      throw e;
+    });
+    if (mColor) data.color = mColor;
+    const managers = data.managerId !== undefined && data.managerId !== cur.managerId
+      ? await tx.employee.findMany({ where: { id: { in: [cur.managerId, data.managerId].filter(Boolean) as string[] } }, select: { id: true, firstName: true, lastName: true } })
+      : [];
 
     const res = await tx.site.updateMany({ where: { id, version }, data: { ...data, ...deactivation(cur.active, data.active), version: { increment: 1 } } });
     if (res.count !== 1) throw conflict();
     const changes = describeChanges(
       cur,
       data,
-      { name: "Name", address: "Adresse", customer: "Kunde", orderNumber: "Projekt-Nr.", startDate: "Beginn", endDate: "Ende", status: "Status", note: "Notiz", color: "Farbe", active: "Aktiv", adHoc: "Freier Eintrag" },
+      { name: "Name", address: "Adresse", customer: "Kunde", orderNumber: "Projekt-Nr.", startDate: "Beginn", endDate: "Ende", status: "Status", note: "Notiz", color: "Farbe", managerId: "Meister", active: "Aktiv", adHoc: "Freier Eintrag" },
       (key, v) =>
-        key === "startDate" || key === "endDate"
+        key === "managerId"
+          ? (() => {
+              const m = managers.find((x) => x.id === v);
+              return m ? `${m.firstName} ${m.lastName}` : "–";
+            })()
+          : key === "startDate" || key === "endDate"
           ? fmtDate(v)
           : key === "status"
             ? (SITE_STATUS_LABELS[v as SiteStatus] ?? String(v))

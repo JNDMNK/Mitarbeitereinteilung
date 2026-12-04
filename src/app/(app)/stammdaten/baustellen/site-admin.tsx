@@ -21,10 +21,13 @@ type Site = {
   status: string;
   note: string | null;
   color: string;
+  managerId: string | null;
+  manager?: Manager | null;
   active: boolean;
   adHoc: boolean;
   version: number;
 };
+export type Manager = { id: string; firstName: string; lastName: string; shortName: string; color: string | null };
 
 const STATUS_TONE: Record<SiteStatus, "slate" | "green" | "amber"> = { PLANNED: "amber", ACTIVE: "green", DONE: "slate" };
 
@@ -33,8 +36,11 @@ export function SiteAdmin({
   isAdmin = false,
   autoDeleteDays = 0,
   editId,
+  managers = [],
 }: {
   sites: Site[];
+  /** aktive Meister zur Auswahl */
+  managers?: Manager[];
   isAdmin?: boolean;
   autoDeleteDays?: number;
   /** direkt den Bearbeiten-Dialog öffnen (Link aus dem Bauzeitenplan) */
@@ -56,7 +62,7 @@ export function SiteAdmin({
           (showInactive || s.active) &&
           (showAdHoc || !s.adHoc) &&
           (!status || s.status === status) &&
-          matches(query, s.name, s.address, s.customer, s.orderNumber),
+          matches(query, s.name, s.address, s.customer, s.orderNumber, s.manager ? `${s.manager.firstName} ${s.manager.lastName}` : null),
       ),
     [sites, query, status, showInactive, showAdHoc],
   );
@@ -155,6 +161,7 @@ export function SiteAdmin({
                     📍 {s.address}
                   </a>
                 )}
+                {s.manager && <span className="font-semibold text-ink/80">👷 {s.manager.firstName} {s.manager.lastName}</span>}
                 {s.customer && <span>Kunde: {s.customer}</span>}
                 {s.orderNumber && <span>Projekt-Nr.: {s.orderNumber}</span>}
                 {(s.startDate || s.endDate) && (
@@ -174,6 +181,7 @@ export function SiteAdmin({
           <SiteForm
             key={editing === "new" ? "new" : editing.id}
             site={editing === "new" ? null : editing}
+            managers={managers}
             onDone={(text) => {
               setEditing(null);
               page.setMsg({ tone: "success", text });
@@ -186,8 +194,10 @@ export function SiteAdmin({
   );
 }
 
-function SiteForm({ site, onDone, onCancel }: { site: Site | null; onDone: (msg: string) => void; onCancel: () => void }) {
+function SiteForm({ site, managers, onDone, onCancel }: { site: Site | null; managers: Manager[]; onDone: (msg: string) => void; onCancel: () => void }) {
   const form = useSave();
+  const [managerId, setManagerId] = useState(site?.managerId ?? "");
+  const manager = managers.find((m) => m.id === managerId) ?? (site?.manager?.id === managerId ? site.manager : undefined);
   return (
     <form
       className="space-y-4"
@@ -203,7 +213,8 @@ function SiteForm({ site, onDone, onCancel }: { site: Site | null; onDone: (msg:
           endDate: str(f, "endDate") || null,
           status: str(f, "status"),
           note: str(f, "note") || null,
-          color: str(f, "color"),
+          color: manager?.color ?? str(f, "color"),
+          managerId: managerId || null,
         };
         const ok = await form.run(
           () => (site ? api(`/api/sites/${site.id}`, { method: "PATCH", body: { ...body, version: site.version } }) : api("/api/sites", { body })),
@@ -244,7 +255,29 @@ function SiteForm({ site, onDone, onCancel }: { site: Site | null; onDone: (msg:
           ))}
         </Select>
       </Field>
-      <ColorField name="color" defaultValue={site?.color ?? "#2563eb"} />
+      <Field label="👷 Meister (optional)" hint={managers.length === 0 ? "Noch kein Meister angelegt (Ausbildungsstand „Meister“ unter Mitarbeiter)." : undefined}>
+        <Select value={managerId} onChange={(e) => setManagerId(e.target.value)}>
+          <option value="">– kein Meister –</option>
+          {managers.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.firstName} {m.lastName}
+            </option>
+          ))}
+          {site?.manager && !managers.some((m) => m.id === site.manager!.id) && (
+            <option value={site.manager.id}>
+              {site.manager.firstName} {site.manager.lastName} (inaktiv)
+            </option>
+          )}
+        </Select>
+      </Field>
+      {manager?.color ? (
+        <p className="flex items-center gap-2 rounded-lg bg-slate-50 p-2 text-sm">
+          <span className="size-6 shrink-0 rounded-full ring-1 ring-line" style={{ backgroundColor: manager.color }} aria-hidden />
+          Farbe kommt vom Meister {manager.firstName} {manager.lastName}.
+        </p>
+      ) : (
+        <ColorField name="color" defaultValue={site?.color ?? "#2563eb"} />
+      )}
       <Field label="Notiz (optional)">
         <textarea name="note" defaultValue={site?.note ?? ""} maxLength={1000} rows={3} className="block w-full rounded-lg border border-line px-3 py-2 text-base" />
       </Field>

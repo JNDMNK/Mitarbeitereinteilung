@@ -4,7 +4,7 @@ import { BackLink } from "@/components/masterdata/shared";
 import { LiveRefresh } from "@/components/live/live-refresh";
 import { PageHeader } from "@/components/page-header";
 import { requirePagePermission } from "@/server/page-auth";
-import { listSites } from "@/server/services/masterdata/sites";
+import { listManagers, listSites } from "@/server/services/masterdata/sites";
 import { SiteAdmin } from "./site-admin";
 
 export const metadata: Metadata = { title: "Baustellen" };
@@ -12,14 +12,14 @@ export const metadata: Metadata = { title: "Baustellen" };
 export default async function SitesPage({ searchParams }: { searchParams: Promise<{ bearbeiten?: string }> }) {
   const session = await requirePagePermission("masterdata.edit");
   const settings = await getSettings();
-  const sites = await listSites();
+  const [sites, managers] = await Promise.all([listSites(), listManagers()]);
   const { bearbeiten } = await searchParams;
   return (
     <>
       <LiveRefresh scopes={["masterdata"]} />
       <BackLink />
       <PageHeader title="Baustellen" />
-      <SiteAdmin autoDeleteDays={settings.autoDeleteSiteDays} sites={sites} isAdmin={session.user.role === "ADMIN"} editId={bearbeiten} />
+      <SiteAdmin autoDeleteDays={settings.autoDeleteSiteDays} sites={sites} isAdmin={session.user.role === "ADMIN"} editId={bearbeiten} managers={managers} />
     </>
   );
 }

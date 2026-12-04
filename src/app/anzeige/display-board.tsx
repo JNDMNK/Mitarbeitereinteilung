@@ -245,6 +245,7 @@ function DayBody({ day }: { day: DDay }) {
             <span className="text-[1.1rem] leading-tight font-bold">{s.name}</span>
             {s.orderNumber && <span className="font-mono text-[0.75rem] text-muted">Projekt-Nr. {s.orderNumber}</span>}
           </div>
+          {s.manager && <div className="text-[0.8rem] font-semibold text-ink/80">👷 {s.manager}</div>}
           {s.address && <div className="text-[0.8rem] text-muted">📍 {s.address}</div>}
           {s.vehicles.map((v) => (
             <VehicleLine key={v.id + (v.time ?? "")} v={v} />

@@ -51,6 +51,8 @@ export type PSite = {
   status: string;
   note: string | null;
   color: string;
+  /** zuständiger Meister */
+  managerId?: string | null;
   active: boolean;
   /** freier Eintrag aus der Planung */
   adHoc: boolean;
@@ -98,6 +100,8 @@ export type PVehicleDay = {
   assignments: PAssignment[];
 };
 
+/** Meister, dem Baustellen zugeordnet werden können */
+export type PManager = { id: string; name: string; shortName: string; color: string | null };
 /** Verteilung aus dem Verteilerbau (nur Lesen, für den Verteilerbau-Raum) */
 export type PDistribution = {
   id: string;
@@ -122,6 +126,8 @@ export type PlanningData = {
   planners: PPlanner[];
   /** Verteilungen im Bereich – nur geladen, wenn ein Raum sie anzeigt */
   distributions?: PDistribution[];
+  /** Meister für die Zuordnung an Baustellen */
+  managers?: PManager[];
   settings: { defaultStartMin: number; defaultEndMin: number };
 };
 

@@ -19,7 +19,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const items = NAV_ITEMS.filter(
     (i) =>
       can(user.role, i.permission) &&
-      (i.href !== "/meine-einteilung" || user.employeeId) &&
+      (i.href !== "/meine-einteilung" || (user.employeeId && user.employee?.showMyPlanning !== false)) &&
       (i.feature !== "distributions" || canSeeDistributions(user)),
   );
   const settings = await db.appSettings.findUnique({ where: { id: 1 }, select: { companyName: true, logoFile: true } });

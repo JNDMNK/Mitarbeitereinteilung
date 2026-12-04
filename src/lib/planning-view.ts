@@ -72,6 +72,7 @@ export function buildIndexes(data: PlanningData) {
     departments: new Map(data.departments.map((d) => [d.id, d])),
     types: new Map(data.absenceTypes.map((t) => [t.id, t])),
     planners: new Map((data.planners ?? []).map((p) => [p.id, p])),
+    managers: new Map((data.managers ?? []).map((m) => [m.id, m])),
     /** "Müller M." – kompakte, eindeutige Anzeigenamen */
     names: compactNames(data.employees),
   };

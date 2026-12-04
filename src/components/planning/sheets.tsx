@@ -16,7 +16,7 @@ import { OutageForm } from "@/components/outage-form";
 import { useQueryClient } from "@tanstack/react-query";
 import type { VehicleSlot } from "@/lib/planning-view";
 import type { RunOptions, RunResult } from "./use-planning";
-import type { PlanningData, PSite } from "@/lib/planning-types";
+import type { PlanningData, PManager, PSite } from "@/lib/planning-types";
 import { api, ApiClientError } from "@/lib/api-client";
 import type { DayView, Indexes } from "@/lib/planning-view";
 import { formatMinutes, gridOptions } from "@/lib/time";
@@ -212,6 +212,7 @@ export function PlanningSheets({ sheet, setSheet, data, idx, days, canEdit, run,
       <EditSiteDialog
         key={site.id}
         site={site}
+        managers={[...idx.managers.values()]}
         close={close}
         onDone={(msg) => {
           close();
@@ -1138,8 +1139,21 @@ function FreeSiteDialog({
 }
 
 /** Freien Eintrag (Baustelle aus der Planung) umbenennen oder ergänzen */
-function EditSiteDialog({ site, close, onDone, onError }: { site: PSite; close: () => void; onDone: (msg: string) => void; onError: (msg: string) => void }) {
+function EditSiteDialog({
+  site,
+  managers,
+  close,
+  onDone,
+  onError,
+}: {
+  site: PSite;
+  managers: PManager[];
+  close: () => void;
+  onDone: (msg: string) => void;
+  onError: (msg: string) => void;
+}) {
   const [name, setName] = useState(site.name);
+  const [managerId, setManagerId] = useState(site.managerId ?? "");
   const [address, setAddress] = useState(site.address ?? "");
   const [orderNumber, setOrderNumber] = useState(site.orderNumber ?? "");
   const [customer, setCustomer] = useState(site.customer ?? "");
@@ -1169,6 +1183,7 @@ function EditSiteDialog({ site, close, onDone, onError }: { site: PSite; close: 
                 startDate: from || null,
                 endDate: until || null,
                 status: site.status,
+                managerId: managerId || null,
               },
             });
             onDone(`„${name.trim()}“ gespeichert.`);
@@ -1200,6 +1215,7 @@ function EditSiteDialog({ site, close, onDone, onError }: { site: PSite; close: 
           </label>
         </div>
         <PeriodFields from={from} until={until} setFrom={setFrom} setUntil={setUntil} />
+        {managers.length > 0 && <ManagerSelect managers={managers} value={managerId} onChange={setManagerId} />}
         <label className="block">
           <span className="mb-1 block text-sm font-semibold">Notiz</span>
           <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} rows={3} className="block w-full rounded-lg border border-line px-3 py-2 text-base" placeholder="z. B. Schlüssel beim Nachbarn, Zufahrt über Hof" />
@@ -1214,6 +1230,28 @@ function EditSiteDialog({ site, close, onDone, onError }: { site: PSite; close: 
         </div>
       </form>
     </Dialog>
+  );
+}
+
+/** Zuständiger Meister – seine Farbe markiert die Baustelle */
+function ManagerSelect({ managers, value, onChange }: { managers: PManager[]; value: string; onChange: (v: string) => void }) {
+  const m = managers.find((x) => x.id === value);
+  return (
+    <label className="block">
+      <span className="mb-1 block text-sm font-semibold">👷 Meister (optional)</span>
+      <div className="flex items-center gap-2">
+        <Select value={value} onChange={(e) => onChange(e.target.value)} className="flex-1">
+          <option value="">– kein Meister –</option>
+          {managers.map((x) => (
+            <option key={x.id} value={x.id}>
+              {x.name}
+            </option>
+          ))}
+        </Select>
+        {m?.color && <span className="size-6 shrink-0 rounded-full ring-1 ring-line" style={{ backgroundColor: m.color }} aria-hidden />}
+      </div>
+      {m && <span className="mt-1 block text-xs text-muted">{m.color ? "Die Baustelle bekommt die Farbe des Meisters." : "Beim Meister ist noch keine Farbe hinterlegt (Stammdaten → Mitarbeiter)."}</span>}
+    </label>
   );
 }
 

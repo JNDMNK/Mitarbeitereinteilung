@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { LiveRefresh } from "@/components/live/live-refresh";
 import { PageHeader, Placeholder } from "@/components/page-header";
 import { QualificationBadge } from "@/components/qualification-badge";
@@ -19,6 +20,8 @@ function dayTitle(date: string, today: string) {
 
 export default async function MyAssignmentsPage() {
   const { user } = await requirePagePermission("planning.view");
+  // beim Mitarbeiter ausgeschaltet → direkt zur Planung
+  if (user.employee && !user.employee.showMyPlanning) redirect("/planung");
   if (!user.employeeId) {
     return (
       <>

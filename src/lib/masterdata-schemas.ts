@@ -65,6 +65,12 @@ const employeeBase = z.object({
     .nullish()
     .transform((v) => (v ? [...new Set(v.split(""))].sort().join("") : null))
     .transform((v) => (v === "1234567" ? null : v)),
+  /** false = wird in der Planung nicht eingeteilt (Meister) */
+  assignable: z.boolean().optional(),
+  /** Farbe des Meisters für seine Baustellen; leer = keine */
+  color: color.nullish().or(z.literal("")).transform((v) => (v ? v : null)).optional(),
+  /** "Meine Einteilung" anzeigen */
+  showMyPlanning: z.boolean().optional(),
 });
 const employeePeriodRefine = <T extends { availableFrom?: string | null; availableUntil?: string | null; qualification?: string }>(s: z.ZodType<T>) =>
   s
@@ -137,6 +143,8 @@ const siteBase = z.object({
   status: z.enum(SITE_STATUSES).default("PLANNED"),
   note: optionalText(1000),
   color,
+  /** zuständiger Meister (leer = keiner); dessen Farbe wird übernommen */
+  managerId: id.nullish().transform((v) => v ?? null).optional(),
   /** false = als feste Baustelle in die Stammdaten übernehmen */
   adHoc: z.boolean().optional(),
 });
