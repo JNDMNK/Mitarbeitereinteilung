@@ -160,10 +160,10 @@ function Plate({ plate }: { plate: string }) {
 /** natürliche Sortierung nach Kennzeichen (RN25 vor RN120) */
 const byPlate = (a: DVehicle, b: DVehicle) => a.plate.localeCompare(b.plate, "de", { numeric: true });
 
-/** Fahrzeuge ohne Baustelle: Kacheln im Raster, nach Kennzeichen sortiert */
+/** Fahrzeuge ohne Baustelle: je Fahrzeug eine Zeile, nach Kennzeichen sortiert */
 function IdleVehicles({ vehicles }: { vehicles: DVehicle[] }) {
   return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-[0.3rem]">
+    <div className="flex flex-col gap-[0.3rem]">
       {[...vehicles].sort(byPlate).map((v) => (
         <div key={v.id} className="flex items-start gap-[0.35rem] rounded-[0.35rem] bg-white px-[0.35rem] py-[0.25rem] ring-1 ring-line">
           <Plate plate={v.plate} />
