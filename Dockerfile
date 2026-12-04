@@ -49,5 +49,11 @@ LABEL org.opencontainers.image.title="Mitarbeitereinteilung" \
       org.opencontainers.image.source="https://github.com/JNDMNK/Mitarbeitereinteilung" \
       org.opencontainers.image.licenses="UNLICENSED"
 
+# Version für die Admin-Systemübersicht (von der CI gesetzt; ganz am Ende, damit der Cache greift)
+ARG GIT_SHA=""
+ARG BUILD_DATE=""
+ENV APP_COMMIT=$GIT_SHA \
+    APP_BUILD_DATE=$BUILD_DATE
+
 # Startet als root nur, um /data vorzubereiten; die App läuft danach als PUID:PGID
 ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]

@@ -7,6 +7,7 @@ import { purgeExpiredSessions } from "./auth/session";
 import { audit } from "./audit";
 import { ensureDefaultDepartment, seedBase, seedDemo } from "./seed-data";
 import { autoBackupIfDue } from "./services/backup";
+import { scheduleJob, trackJob } from "./system/jobs";
 
 /**
  * Wird beim Serverstart ausgeführt (instrumentation.ts):
@@ -58,10 +59,22 @@ export async function bootstrap() {
   }
 
   // Tägliche automatische Datensicherung nach DATA_DIR/backups (letzte 14 Tage)
-  const runBackup = () => void autoBackupIfDue().catch((err) => console.error("[backup] Automatische Sicherung fehlgeschlagen:", err));
+  const SIX_H = 6 * 60 * 60 * 1000;
+  const runBackup = () =>
+    void trackJob("backup", async () => {
+      const made = await autoBackupIfDue();
+      return made ? `Sicherung ${made} erstellt` : "heutige Sicherung vorhanden";
+    }).catch((err) => console.error("[backup] Automatische Sicherung fehlgeschlagen:", err));
+  scheduleJob("backup", 60_000, SIX_H);
   setTimeout(runBackup, 60_000).unref();
-  setInterval(runBackup, 6 * 60 * 60 * 1000).unref();
+  setInterval(runBackup, SIX_H).unref();
 
-  await purgeExpiredSessions();
-  setInterval(() => void purgeExpiredSessions().catch(() => {}), 6 * 60 * 60 * 1000).unref();
+  const runPurge = () =>
+    trackJob("sessions", async () => {
+      const n = await purgeExpiredSessions();
+      return typeof n === "number" ? `${n} abgelaufene Sitzung(en) entfernt` : undefined;
+    });
+  scheduleJob("sessions", 0, SIX_H);
+  await runPurge().catch(() => {});
+  setInterval(() => void runPurge().catch(() => {}), SIX_H).unref();
 }

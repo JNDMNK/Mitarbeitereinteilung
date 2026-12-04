@@ -16,7 +16,7 @@ export const MAX_IMPORT_BYTES = 50 * 1024 * 1024;
 const KEEP_AUTO = 14;
 const NAME_RE = /^(auto|manuell|vor-import)-\d{4}-\d{2}-\d{2}(-\d{6}(-\d{1,3})?)?\.db$/;
 
-function liveDbPath(): string {
+export function liveDbPath(): string {
   const url = env().databaseUrl;
   if (!url.startsWith("file:")) throw badRequest("Datensicherung ist nur mit SQLite verfügbar.");
   return path.resolve(url.slice("file:".length));
@@ -83,11 +83,12 @@ export async function exportBackup(actorId: string) {
 }
 
 /** Tägliche automatische Sicherung, älteste über KEEP_AUTO hinaus löschen */
-export async function autoBackupIfDue() {
+export async function autoBackupIfDue(): Promise<string | null> {
   const today = `auto-${todayIso()}.db`;
   const existing = await listBackups();
+  let made: string | null = null;
   if (!existing.some((b) => b.name === today)) {
-    await createBackup("auto");
+    made = await createBackup("auto");
     console.log(`[backup] Automatische Sicherung erstellt: ${today}`);
   }
   const autos = (await listBackups()).filter((b) => b.name.startsWith("auto-")).sort((a, b) => b.name.localeCompare(a.name));
@@ -97,6 +98,7 @@ export async function autoBackupIfDue() {
   for (const b of await listBackups()) {
     if (!b.name.startsWith("auto-") && Date.parse(b.createdAt) < limit) await rm(path.join(backupDir(), b.name), { force: true });
   }
+  return made;
 }
 
 /**

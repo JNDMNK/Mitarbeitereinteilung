@@ -6,6 +6,7 @@ import { deleteEmployee } from "./masterdata/employees";
 import { deleteSite } from "./masterdata/sites";
 import { deleteVehicle } from "./masterdata/vehicles";
 import { getSettings } from "./settings";
+import { scheduleJob, trackJob } from "../system/jobs";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -199,8 +200,8 @@ const g = globalThis as unknown as { autoCleanupTimer?: NodeJS.Timeout };
 /** Beim Start nach 1 Minute, danach alle 6 Stunden prüfen. */
 export function startAutoCleanup() {
   if (g.autoCleanupTimer) return;
-  const run = async () => {
-    try {
+  const run = () =>
+    trackJob("cleanup", async () => {
       const r = await runAutoCleanup();
       const total = r.sites + r.employees + r.vehicles;
       if (total > 0) console.log(`[auto-cleanup] gelöscht: ${r.sites} Baustelle(n), ${r.employees} Mitarbeiter, ${r.vehicles} Fahrzeug(e)/Raum/Räume`);
@@ -209,10 +210,11 @@ export function startAutoCleanup() {
       }
       if (await vacuumIfDue()) console.log("[auto-cleanup] Datenbank verdichtet (VACUUM)");
       for (const e of r.errors) console.warn(`[auto-cleanup] ${e}`);
-    } catch (err) {
-      console.error("[auto-cleanup] Fehler:", err);
-    }
-  };
+      if (r.errors.length) throw new Error(r.errors.join("; "));
+      const n = r.sites + r.employees + r.vehicles + r.planningDays + r.absences + r.auditEntries + r.freeSites;
+      return n ? `${n} Einträge gelöscht` : "nichts zu löschen";
+    }).catch((err) => console.error("[auto-cleanup] Fehler:", err));
+  scheduleJob("cleanup", 60_000, 6 * 60 * 60 * 1000);
   setTimeout(run, 60_000).unref();
   g.autoCleanupTimer = setInterval(run, 6 * 60 * 60 * 1000);
   g.autoCleanupTimer.unref();

@@ -156,6 +156,6 @@ export function safeEqual(a: string, b: string): boolean {
 }
 
 /** Abgelaufene Sitzungen aufräumen (beim Start und gelegentlich) */
-export async function purgeExpiredSessions() {
-  await db.session.deleteMany({ where: { expiresAt: { lt: new Date() } } });
+export async function purgeExpiredSessions(): Promise<number> {
+  return (await db.session.deleteMany({ where: { expiresAt: { lt: new Date() } } })).count;
 }
