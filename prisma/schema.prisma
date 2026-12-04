@@ -49,6 +49,8 @@ model User {
   hideWeekends     Boolean   @default(false)
   /// Benutzereinstellung: Feiertage in der Planung ausblenden
   hideHolidays     Boolean   @default(false)
+  /// darf den Verteilerbau sehen (Mitarbeiter: Status ändern, Einteiler: auch anlegen/bearbeiten)
+  distributionAccess Boolean @default(false)
   /// Benutzereinstellung: "cards" | "timeline"
   planningView     String    @default("cards")
   /// geheimer Schlüssel für das Kalender-Abo (iCal) – Link ohne Anmeldung
@@ -244,6 +246,7 @@ model Site {
   updatedAt   DateTime @updatedAt
 
   assignments SiteAssignment[]
+  distributions Distribution[]
 
   @@index([status, active])
   @@index([adHoc, active])
@@ -375,4 +378,29 @@ model AuditLog {
   @@index([createdAt])
   @@index([date])
   @@index([entityType, entityId])
+}
+
+/// Verteilerbau: zu bauende Verteilungen (Zeitraum, Fixtermin, Status)
+model Distribution {
+  id          String   @id @default(cuid())
+  name        String
+  orderNumber String?
+  /// geplanter Bauzeitraum "YYYY-MM-DD"
+  startDate   String?
+  endDate     String?
+  /// Fixtermin: bis wann die Verteilung raus muss
+  dueDate     String?
+  /// "PLANNED" | "ACTIVE" | "DONE"
+  status      String   @default("PLANNED")
+  /// optional: für welche Baustelle
+  siteId      String?
+  site        Site?    @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  note        String?
+  doneAt      DateTime?
+  version     Int      @default(1)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status])
+  @@index([dueDate])
 }

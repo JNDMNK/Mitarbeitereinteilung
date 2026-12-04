@@ -202,3 +202,19 @@ const outageRefine = <T extends { startDate: string; endDate: string }>(s: z.Zod
 export const outageCreateSchema = outageRefine(z.object({ vehicleId: id, ...outageFields }));
 export const outageUpdateSchema = outageRefine(z.object({ version, ...outageFields }));
 export const outageQuerySchema = z.object({ from: isoDate, to: isoDate });
+
+// --- Verteilerbau --------------------------------------------------------
+const distributionBase = z.object({
+  name: z.string().trim().min(1, "Bitte einen Namen angeben.").max(100),
+  orderNumber: optionalText(50),
+  startDate: optionalDate,
+  endDate: optionalDate,
+  dueDate: optionalDate,
+  status: z.enum(["PLANNED", "ACTIVE", "DONE"]).default("PLANNED"),
+  siteId: id.nullish().or(z.literal("")).transform((v) => (v ? v : null)),
+  note: optionalText(1000),
+});
+const distributionRefine = <T extends { startDate?: string | null; endDate?: string | null }>(s: z.ZodType<T>) =>
+  s.refine((v) => !v.startDate || !v.endDate || v.startDate <= v.endDate, { message: "Das Ende darf nicht vor dem Beginn liegen.", path: ["endDate"] });
+export const distributionCreateSchema = distributionRefine(distributionBase);
+export const distributionUpdateSchema = distributionRefine(distributionBase.partial().extend({ version }));

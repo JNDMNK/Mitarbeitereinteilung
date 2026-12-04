@@ -18,7 +18,7 @@ export function Brand({ companyName, logoUrl, size = "sm" }: { companyName: stri
         </span>
       )}
       {/* Mit Logo nur auf breiten Bildschirmen zusätzlich den Namen zeigen (Platz für das Menü) */}
-      <span className={`truncate text-lg font-bold ${logoUrl ? "hidden xl:inline" : ""}`}>{companyName}</span>
+      <span className={`truncate text-lg font-bold ${logoUrl ? "hidden 2xl:inline" : ""}`}>{companyName}</span>
     </span>
   );
 }

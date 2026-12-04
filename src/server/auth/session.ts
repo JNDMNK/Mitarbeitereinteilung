@@ -37,6 +37,7 @@ export type SessionUser = {
   mustChangePassword: boolean;
   hideWeekends: boolean;
   hideHolidays: boolean;
+  distributionAccess: boolean;
   planningView: string;
   hiddenDepartments: string[];
   employee: { id: string; firstName: string; lastName: string; shortName: string } | null;
@@ -117,6 +118,7 @@ export const getSession = cache(async (): Promise<CurrentSession | null> => {
       mustChangePassword: u.mustChangePassword,
       hideWeekends: u.hideWeekends,
       hideHolidays: u.hideHolidays,
+      distributionAccess: u.distributionAccess,
       planningView: u.planningView,
       hiddenDepartments: u.hiddenDepartments.split(",").filter(Boolean),
       employee: u.employee,

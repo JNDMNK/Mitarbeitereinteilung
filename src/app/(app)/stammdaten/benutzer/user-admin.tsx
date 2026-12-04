@@ -19,6 +19,7 @@ type UserRow = {
   lastLoginAt: string | null;
   lockedUntil: string | null;
   mustChangePassword: boolean;
+  distributionAccess: boolean;
   version: number;
   employeeId: string | null;
   employee: { firstName: string; lastName: string; shortName: string } | null;
@@ -109,6 +110,9 @@ export function UserAdmin({ users, employees, currentUserId }: { users: UserRow[
                 {!u.active && <span className="rounded-full bg-slate-200 px-2 py-0.5 text-sm font-semibold">inaktiv</span>}
                 {u.lockedUntil && <span className="rounded-full bg-red-100 px-2 py-0.5 text-sm font-semibold text-red-800">gesperrt</span>}
                 {u.mustChangePassword && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-sm font-semibold text-amber-900">Passwortwechsel offen</span>}
+                {u.distributionAccess && (u.role === "PLANNER" || u.role === "EMPLOYEE") && (
+                  <span className="rounded-full bg-cyan-100 px-2 py-0.5 text-sm font-semibold text-cyan-900">⚡ Verteilerbau</span>
+                )}
               </div>
               <div className="text-sm text-muted">
                 {u.employee ? `${u.employee.firstName} ${u.employee.lastName} (${u.employee.shortName})` : "kein Mitarbeiter verknüpft"}
@@ -177,6 +181,7 @@ function UserForm({
   onDone: (msg: string) => void;
 }) {
   const [role, setRole] = useState<Role>((user?.role as Role) ?? "EMPLOYEE");
+  const [distributionAccess, setDistributionAccess] = useState(user?.distributionAccess ?? false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const available = employees.filter((e) => !e.linkedUserId || e.linkedUserId === user?.id);
@@ -191,7 +196,7 @@ function UserForm({
       if (user) {
         await api(`/api/users/${user.id}`, {
           method: "PATCH",
-          body: { version: user.version, username: f.get("username"), initials: f.get("initials") || null, role, employeeId },
+          body: { version: user.version, username: f.get("username"), initials: f.get("initials") || null, role, employeeId, distributionAccess },
         });
         onDone(`Benutzer "${f.get("username")}" gespeichert.`);
       } else {
@@ -202,6 +207,7 @@ function UserForm({
             password: f.get("password"),
             role,
             employeeId,
+            distributionAccess,
           },
         });
         onDone(`Benutzer "${f.get("username")}" angelegt.`);
@@ -255,6 +261,18 @@ function UserForm({
         </Select>
       </Field>
       )}
+      {(role === "PLANNER" || role === "EMPLOYEE") && (
+        <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-line p-3">
+          <input type="checkbox" className="mt-0.5 size-5 accent-brand-600" checked={distributionAccess} onChange={(e) => setDistributionAccess(e.target.checked)} />
+          <span>
+            <span className="block font-semibold">⚡ Verteilerbau sehen</span>
+            <span className="block text-sm text-muted">
+              {role === "PLANNER" ? "Darf Verteilungen anlegen, bearbeiten, löschen und den Status ändern." : "Sieht die Verteilungen und darf den Status ändern (geplant → in Arbeit → erledigt)."}
+            </span>
+          </span>
+        </label>
+      )}
+      {role === "ADMIN" && <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-muted">Admins sehen und bearbeiten den Verteilerbau immer.</p>}
       <div className="flex justify-end gap-2">
         <Button type="submit" disabled={busy}>
           {busy ? "Speichern …" : "Speichern"}

@@ -4,7 +4,7 @@ import { EventEmitter } from "node:events";
 /** Änderungs-Ereignisse für Echtzeit-Updates (ein Prozess = ein Container) */
 export type ChangeEvent = {
   /** betroffene Bereiche, z. B. "planning", "absences", "masterdata" */
-  scope: "planning" | "absences" | "masterdata";
+  scope: "planning" | "absences" | "masterdata" | "distributions";
   /** betroffene Tage (für gezieltes Neuladen) */
   dates?: string[];
   userId: string;

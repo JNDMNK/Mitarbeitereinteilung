@@ -4,6 +4,7 @@ import { LiveRefresh } from "@/components/live/live-refresh";
 import { PageHeader } from "@/components/page-header";
 import { addDays, berlinDayStart, formatDate, isIsoDate, todayIso } from "@/lib/dates";
 import { userInitials } from "@/lib/initials";
+import { canSeeDistributions } from "@/lib/distributions";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/server/db";
 import { requirePagePermission } from "@/server/page-auth";
@@ -16,6 +17,7 @@ const AREAS = {
   planung: { label: "Planung", entities: ["CrewMember", "SiteAssignment", "VehicleDay", "Day"] },
   abwesenheiten: { label: "Abwesenheiten", entities: ["Absence"] },
   stammdaten: { label: "Stammdaten", entities: ["Employee", "Vehicle", "Site", "Department", "AbsenceType"] },
+  verteilerbau: { label: "Verteilerbau", entities: ["Distribution"] },
   benutzer: { label: "Benutzer & Anmeldung", entities: ["User"], adminOnly: true },
   system: { label: "Einstellungen & Sicherung", entities: ["AppSettings", "Backup"], adminOnly: true },
 } as const;
@@ -33,6 +35,7 @@ const ACTION_ICON: Record<string, string> = {
   login: "🔑",
   login_failed: "⛔",
   locked: "🔒",
+  status: "🔄",
 };
 
 type SP = { von?: string; bis?: string; tag?: string; benutzer?: string; bereich?: string; q?: string; seite?: string };
@@ -53,7 +56,9 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
   const from = berlinDayStart(von);
   const to = berlinDayStart(addDays(bis, 1));
 
-  const hidden = isAdmin ? [] : Object.values(AREAS).filter((a) => "adminOnly" in a && a.adminOnly).flatMap((a) => [...a.entities]);
+  const hidden: string[] = isAdmin ? [] : Object.values(AREAS).filter((a) => "adminOnly" in a && a.adminOnly).flatMap((a) => [...a.entities]);
+  // Verteilerbau nur für Benutzer mit Freigabe
+  if (!canSeeDistributions(user)) hidden.push("Distribution");
   const where: Prisma.AuditLogWhereInput = {
     createdAt: { gte: from, lt: to },
     ...(tag ? { date: tag } : {}),
@@ -110,7 +115,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
           <select name="bereich" defaultValue={bereich} className="min-h-11 w-full rounded-lg border border-line px-2">
             <option value="">alle</option>
             {(Object.entries(AREAS) as [AreaKey, (typeof AREAS)[AreaKey]][])
-              .filter(([, a]) => isAdmin || !("adminOnly" in a && a.adminOnly))
+              .filter(([k, a]) => (isAdmin || !("adminOnly" in a && a.adminOnly)) && (k !== "verteilerbau" || canSeeDistributions(user)))
               .map(([k, a]) => (
                 <option key={k} value={k}>
                   {a.label}

@@ -5,6 +5,7 @@ import { DesktopNav, MobileNav } from "@/components/app-nav";
 import { LogoutButton } from "@/components/logout-button";
 import { MainContainer } from "@/components/main-container";
 import { NAV_ITEMS } from "@/lib/navigation";
+import { canSeeDistributions } from "@/lib/distributions";
 import { can, ROLE_LABELS } from "@/lib/roles";
 import { db } from "@/server/db";
 import { requirePageSession } from "@/server/page-auth";
@@ -16,7 +17,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // Monitor-Benutzer sehen ausschließlich die Anzeige
   if (user.role === "DISPLAY") redirect("/anzeige");
   const items = NAV_ITEMS.filter(
-    (i) => can(user.role, i.permission) && (i.href !== "/meine-einteilung" || user.employeeId),
+    (i) =>
+      can(user.role, i.permission) &&
+      (i.href !== "/meine-einteilung" || user.employeeId) &&
+      (i.feature !== "distributions" || canSeeDistributions(user)),
   );
   const settings = await db.appSettings.findUnique({ where: { id: 1 }, select: { companyName: true, logoFile: true } });
   const displayName = user.employee ? `${user.employee.firstName} ${user.employee.lastName}` : user.username;
@@ -26,7 +30,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <meta name="csrf-token" content={session.csrfToken} />
       <header className="no-print sticky top-0 z-30 bg-brand-700 pt-[env(safe-area-inset-top)] text-white shadow">
         <div className="mx-auto flex h-14 max-w-screen-2xl items-center gap-4 pr-[max(0.75rem,env(safe-area-inset-right))] pl-[max(0.75rem,env(safe-area-inset-left))] md:px-6">
-          <Link href="/" className="min-w-0 md:shrink-0 xl:shrink">
+          <Link href="/" className="min-w-0 md:shrink-0 2xl:shrink">
             <Brand companyName={settings?.companyName ?? "Einteilung"} logoUrl={logoUrl(settings?.logoFile ?? null)} />
           </Link>
           <DesktopNav items={items} />

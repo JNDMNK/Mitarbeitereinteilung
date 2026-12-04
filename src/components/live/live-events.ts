@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
 
-export type LiveScope = "planning" | "absences" | "masterdata" | "all";
+export type LiveScope = "planning" | "absences" | "masterdata" | "distributions" | "all";
 export type LiveEvent = { scope: LiveScope; dates: string[]; self: boolean; at: number };
 export type LiveStatus = "connecting" | "live" | "offline";
 

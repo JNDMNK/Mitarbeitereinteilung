@@ -17,6 +17,7 @@ export const userListSelect = {
   lastLoginAt: true,
   lockedUntil: true,
   mustChangePassword: true,
+  distributionAccess: true,
   version: true,
   employeeId: true,
   employee: { select: { id: true, firstName: true, lastName: true, shortName: true } },
@@ -57,6 +58,7 @@ export async function createUser(actorId: string, input: z.infer<typeof createUs
         role: input.role,
         employeeId: input.employeeId ?? null,
         mustChangePassword: false,
+        distributionAccess: input.distributionAccess,
       },
       select: userListSelect,
     });
@@ -98,6 +100,7 @@ export async function updateUser(actorId: string, userId: string, input: z.infer
         role,
         employeeId,
         active,
+        ...(input.distributionAccess !== undefined ? { distributionAccess: input.distributionAccess } : {}),
         version: { increment: 1 },
       },
     });
@@ -109,6 +112,8 @@ export async function updateUser(actorId: string, userId: string, input: z.infer
     if (role !== current.role) changes.push(`Rolle → ${ROLE_LABELS[role]}`);
     if (employeeId !== current.employeeId) changes.push("Mitarbeiter-Verknüpfung geändert");
     if (active !== current.active) changes.push(active ? "aktiviert" : "deaktiviert");
+    if (input.distributionAccess !== undefined && input.distributionAccess !== current.distributionAccess)
+      changes.push(input.distributionAccess ? "Verteilerbau freigegeben" : "Verteilerbau entzogen");
     await audit(tx, {
       userId: actorId,
       action: "user.update",
