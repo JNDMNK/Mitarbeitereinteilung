@@ -5,6 +5,7 @@ import { LiveRefresh } from "@/components/live/live-refresh";
 import { DisplayHeader } from "./display-header";
 import { groupByQualification } from "@/lib/constants";
 import type { DDay, DPerson, DVehicle } from "@/lib/display-view";
+import { asDistributionStatus, DISTRIBUTION_DOT, DISTRIBUTION_STATUS_LABELS } from "@/lib/distributions";
 
 const MIN_FONT = 6;
 // hoch genug für 4K-Fernseher ohne Skalierung
@@ -91,7 +92,7 @@ export function DisplayBoard({
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-slate-100 text-ink">
-      <LiveRefresh scopes={["planning", "absences", "masterdata"]} fallbackMs={60_000} />
+      <LiveRefresh scopes={["planning", "absences", "masterdata", "distributions"]} fallbackMs={60_000} />
       <DisplayHeader companyName={companyName} logoUrl={logoUrl} count={count} mode="plan" today={today} nav={nav} canLeave={canLeave} homeHref={`/anzeige?tage=${count}`} />
 
       <main className="grid min-h-0 flex-1 gap-[0.6rem] p-[0.6rem]" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}>
@@ -229,11 +230,29 @@ function DayBody({ day }: { day: DDay }) {
             <span className="text-[1.1rem] leading-tight font-bold">🏠 {r.name}</span>
             <span className="rounded-full bg-sky-200 px-[0.4rem] text-[0.75rem] font-bold text-sky-900">{r.crew.length}</span>
           </div>
-          <div className="mt-[0.2rem] flex flex-wrap gap-[0.25rem]">
-            {r.crew.map((p) => (
-              <Person key={p.id} p={p} />
-            ))}
-          </div>
+          {r.distributions && r.distributions.length > 0 && (
+            <ul className="mt-[0.2rem] space-y-[0.15rem]">
+              {r.distributions.map((d) => {
+                const st = asDistributionStatus(d.status);
+                return (
+                  <li key={d.id} className={`flex items-center gap-[0.35rem] text-[0.9rem] ${st === "DONE" ? "text-slate-500" : ""}`}>
+                    <span className={`size-[0.55rem] shrink-0 rounded-full ${DISTRIBUTION_DOT[st]}`} aria-hidden />
+                    <span className={`min-w-0 truncate font-semibold ${st === "DONE" ? "line-through" : ""}`}>⚡ {d.name}</span>
+                    {d.orderNumber && <span className="shrink-0 font-mono text-[0.75rem] text-muted">{d.orderNumber}</span>}
+                    <span className="shrink-0 text-[0.75rem] text-muted">{DISTRIBUTION_STATUS_LABELS[st]}</span>
+                    {d.dueToday && st !== "DONE" && <span className="shrink-0 text-[0.75rem] font-bold text-red-700">🚩 muss raus</span>}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {r.crew.length > 0 && (
+            <div className="mt-[0.2rem] flex flex-wrap gap-[0.25rem]">
+              {r.crew.map((p) => (
+                <Person key={p.id} p={p} />
+              ))}
+            </div>
+          )}
         </div>
       ))}
 

@@ -7,7 +7,8 @@ import { formatDayLong, formatDayShort, formatRange, isWeekend, isoWeek, mapsUrl
 import { holidayName } from "@/lib/holidays";
 import { timeRange } from "@/lib/planning-logic";
 import type { PEmployee, PVehicle } from "@/lib/planning-types";
-import type { DayView, Indexes, VehicleSlot } from "@/lib/planning-view";
+import type { DayDistribution, DayView, Indexes, VehicleSlot } from "@/lib/planning-view";
+import { asDistributionStatus, DISTRIBUTION_DOT, DISTRIBUTION_STATUS_LABELS } from "@/lib/distributions";
 import { formatDateTimeShort } from "@/lib/dates";
 import { ByBadge, EmployeeChip, OwnerLine, UnavailableNote, VehicleLabel, WarningList, DueBadges, FixedBadge } from "./chips";
 import { dropZoneClass, useDragItem, useDropZone, type DragData, type DropData } from "./dnd";
@@ -497,6 +498,31 @@ export function AbsentBar({ day, ownEmployeeId, open, idx, canEdit = false }: { 
   );
 }
 
+/** Verteilungen des Tages im Verteilerbau-Raum – für alle sichtbar, nur Lesen */
+export function DistributionLines({ items }: { items: DayDistribution[] }) {
+  if (items.length === 0) return <p className="mt-0.5 text-xs text-muted">⚡ keine Verteilung</p>;
+  return (
+    <ul className="mt-1 space-y-0.5" aria-label="Verteilungen">
+      {items.map(({ d, working, dueToday }) => {
+        const st = asDistributionStatus(d.status);
+        const done = st === "DONE";
+        return (
+          <li
+            key={d.id}
+            className={`flex items-center gap-1.5 rounded-md bg-white px-1.5 py-0.5 text-sm ring-1 ${dueToday && !done ? "ring-red-300" : "ring-line"} ${done ? "text-slate-500" : ""}`}
+            title={`Verteilung · ${DISTRIBUTION_STATUS_LABELS[st]}${dueToday ? " · Fixtermin heute" : ""}${!working ? " · außerhalb des Bauzeitraums" : ""}`}
+          >
+            <span className={`size-2 shrink-0 rounded-full ${DISTRIBUTION_DOT[st]}`} aria-label={DISTRIBUTION_STATUS_LABELS[st]} />
+            <span className={`min-w-0 flex-1 truncate font-semibold ${done ? "line-through" : ""}`}>⚡ {d.name}</span>
+            {d.orderNumber && <span className="shrink-0 font-mono text-xs text-muted">{d.orderNumber}</span>}
+            {dueToday && <span className={`shrink-0 text-xs font-bold ${done ? "" : "text-red-700"}`}>🚩 raus</span>}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 /** Räume eines Tages (Lager, Schulungsraum …): Mitarbeiter hineinziehen oder antippen */
 export function RoomsBox({ day, idx, canEdit, ownEmployeeId, open }: { day: DayView; idx: Indexes; canEdit: boolean; ownEmployeeId: string | null; open: (s: Sheet) => void }) {
   if (day.rooms.length === 0) return null;
@@ -513,6 +539,7 @@ export function RoomsBox({ day, idx, canEdit, ownEmployeeId, open }: { day: DayV
             className="rounded-lg bg-slate-50 px-2 py-1 ring-1 ring-line"
           >
             <VehicleLabel vehicle={r.vehicle} crewCount={r.crew.length} onClick={() => open({ kind: "vehicle", date: day.date, vehicleId: r.vehicle.id })} />
+            {r.vehicle.showDistributions && <DistributionLines items={day.distributions} />}
             {r.crew.length > 0 ? (
               <div className="mt-1 flex flex-wrap gap-1">
                 {r.crew.map((e) => (

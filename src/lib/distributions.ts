@@ -46,3 +46,26 @@ export function dueState(d: { dueDate: string | null; status: string; endDate?: 
 export function endsAfterDue(d: { dueDate: string | null; endDate: string | null }): boolean {
   return !!d.dueDate && !!d.endDate && d.endDate > d.dueDate;
 }
+
+/** Verteilungen an einem Tag: im Bauzeitraum (offenes Ende, solange nicht erledigt) oder Fixtermin am Tag */
+export function distributionsOnDay<T extends { startDate: string | null; endDate: string | null; dueDate: string | null; status: string }>(
+  list: T[],
+  date: string,
+): { d: T; working: boolean; dueToday: boolean }[] {
+  const out: { d: T; working: boolean; dueToday: boolean }[] = [];
+  for (const d of list) {
+    const done = asDistributionStatus(d.status) === "DONE";
+    const start = d.startDate ?? d.endDate;
+    const working = !!start && start <= date && (d.endDate ? d.endDate >= date : !done);
+    const dueToday = d.dueDate === date;
+    if (working || dueToday) out.push({ d, working, dueToday });
+  }
+  return out;
+}
+
+/** Farbpunkt je Status (gleich wie im Zeitstrahl) */
+export const DISTRIBUTION_DOT: Record<DistributionStatus, string> = {
+  PLANNED: "bg-amber-500",
+  ACTIVE: "bg-green-600",
+  DONE: "bg-slate-400",
+};

@@ -22,6 +22,7 @@ export const vehicleSelect = {
   requiredLicense: true,
   tuevDue: true,
   serviceDue: true,
+  showDistributions: true,
   active: true,
   sortOrder: true,
   version: true,
@@ -120,6 +121,7 @@ export async function updateVehicle(actorId: string, id: string, input: z.infer<
       requiredLicense: "Benötigter Führerschein",
       tuevDue: "TÜV fällig",
       serviceDue: "Service fällig",
+      showDistributions: "Verteilerbau-Raum",
       sortOrder: "Reihenfolge",
       active: "Status",
     });

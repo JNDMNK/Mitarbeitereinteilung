@@ -28,6 +28,7 @@ type Vehicle = {
   requiredLicense: string | null;
   tuevDue: string | null;
   serviceDue: string | null;
+  showDistributions: boolean;
   active: boolean;
   sortOrder: number;
   version: number;
@@ -165,6 +166,7 @@ export function VehicleAdmin({
                     </span>
                   ) : null;
                 })()}
+                {room && v.showDistributions && <Tag>⚡ Verteilerbau</Tag>}
                 {!room && v.requiredLicense && <Tag>🚗 benötigt {v.requiredLicense}</Tag>}
                 {!room && <DueTag label="TÜV" date={v.tuevDue} today={today} />}
                 {!room && <DueTag label="Service" date={v.serviceDue} today={today} />}
@@ -305,7 +307,7 @@ function VehicleForm({
           defaultMemberIds: memberIds.filter((id) => id !== driverId),
           departmentId: str(f, "departmentId") || null,
           note: str(f, "note") || null,
-          ...(room ? {} : { tuevDue: str(f, "tuevDue") || null, serviceDue: str(f, "serviceDue") || null, requiredLicense: str(f, "requiredLicense") || null }),
+          ...(room ? { showDistributions: f.get("showDistributions") === "on" } : { tuevDue: str(f, "tuevDue") || null, serviceDue: str(f, "serviceDue") || null, requiredLicense: str(f, "requiredLicense") || null }),
           sortOrder: num(f, "sortOrder"),
         };
         const ok = await form.run(
@@ -429,6 +431,15 @@ function VehicleForm({
             <Input name="serviceDue" type="date" defaultValue={vehicle?.serviceDue ?? ""} />
           </Field>
         </div>
+      )}
+      {room && (
+        <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-line p-3">
+          <input type="checkbox" name="showDistributions" defaultChecked={vehicle?.showDistributions ?? false} className="mt-0.5 size-5 accent-brand-600" />
+          <span>
+            <span className="font-semibold">⚡ Verteilerbau-Raum</span>
+            <span className="block text-sm text-muted">Zeigt in der Planung und am Monitor die Verteilungen des Tages – für alle sichtbar.</span>
+          </span>
+        </label>
       )}
       <Field label="Notiz (optional)">
         <textarea name="note" defaultValue={vehicle?.note ?? ""} maxLength={500} rows={2} className="block w-full rounded-lg border border-line px-3 py-2 text-base" />

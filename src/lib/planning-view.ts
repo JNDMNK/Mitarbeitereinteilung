@@ -2,8 +2,10 @@ import { DUE_WARN_DAYS, hasLicense, isAvailableOn, isoWeekday, OUTAGE_ICON, outa
 import { diffDays, formatDayShort } from "./dates";
 import { compactNames } from "./names";
 import { absenceOn, crewWarnings, siteWarnings, type Warning } from "./planning-logic";
-import type { PAbsence, PAbsenceType, PAssignment, PEmployee, PlanningData, POutage, PSite, PVehicle, PVehicleDay } from "./planning-types";
+import { distributionsOnDay } from "./distributions";
+import type { PAbsence, PAbsenceType, PAssignment, PDistribution, PEmployee, PlanningData, POutage, PSite, PVehicle, PVehicleDay } from "./planning-types";
 
+export type DayDistribution = { d: PDistribution; working: boolean; dueToday: boolean };
 export type AbsentEntry = { employee: PEmployee; absence: PAbsence; type: PAbsenceType | undefined };
 export type OwnerInfo = {
   employee: PEmployee;
@@ -52,6 +54,8 @@ export type DayView = {
   poolVehicles: VehicleSlot[];
   /** Räume (Lager, Schulungsraum …) – ganztägig, ohne Baustelle */
   rooms: VehicleSlot[];
+  /** Verteilungen des Tages (Verteilerbau-Raum) */
+  distributions: DayDistribution[];
   poolEmployees: PoolEmployee[];
   /** employeeId -> vehicleId (wer sitzt wo) */
   seatOf: Map<string, string>;
@@ -231,6 +235,7 @@ export function buildDay(data: PlanningData, idx: Indexes, date: string): DayVie
     sites,
     poolVehicles: vehiclesOnly,
     rooms,
+    distributions: distributionsOnDay(data.distributions ?? [], date),
     poolEmployees,
     seatOf,
     stats: { assigned: seatOf.size, available: poolEmployees.length, absent: absent.length },

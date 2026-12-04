@@ -7,7 +7,8 @@ import type { PEmployee, PlanningData } from "./planning-types";
 import { buildDay, buildIndexes, type VehicleSlot } from "./planning-view";
 
 export type DPerson = { id: string; name: string; badge: string; quali: string; color: string };
-export type DVehicle = { id: string; plate: string; name: string; isRoom: boolean; time?: string; note?: string | null; fixed?: string | null; fixedNote?: string | null; crew: DPerson[]; warning?: string };
+export type DDistribution = { id: string; name: string; orderNumber: string | null; status: string; dueToday: boolean };
+export type DVehicle = { id: string; plate: string; name: string; isRoom: boolean; time?: string; note?: string | null; fixed?: string | null; fixedNote?: string | null; crew: DPerson[]; warning?: string; distributions?: DDistribution[] };
 export type DSite = { id: string; name: string; orderNumber: string | null; address: string | null; color: string; vehicles: DVehicle[] };
 export type DDay = {
   date: string;
@@ -79,7 +80,15 @@ export function buildDisplayDays(data: PlanningData, days: string[], today: stri
         })),
       })),
       idleVehicles: day.poolVehicles.filter((p) => p.crew.length > 0 && !p.unavailable).map((p) => vehicle(p)),
-      rooms: day.rooms.filter((r) => r.crew.length > 0).map((r) => vehicle(r)),
+      // Räume mit Besatzung; der Verteilerbau-Raum auch nur mit Verteilungen
+      rooms: day.rooms
+        .filter((r) => r.crew.length > 0 || (r.vehicle.showDistributions && day.distributions.length > 0))
+        .map((r) => ({
+          ...vehicle(r),
+          distributions: r.vehicle.showDistributions
+            ? day.distributions.map(({ d, dueToday }) => ({ id: d.id, name: d.name, orderNumber: d.orderNumber, status: d.status, dueToday }))
+            : undefined,
+        })),
       unavailable: day.poolVehicles.filter((p) => p.unavailable).map((p) => ({ plate: p.vehicle.licensePlate, name: p.vehicle.name, text: p.unavailable!.text })),
       free: groupByQualification(day.poolEmployees, (p) => p.employee.qualification).map((g) => ({ label: g.label, people: g.items.map((p) => person(p.employee)) })),
     };

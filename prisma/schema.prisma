@@ -182,6 +182,8 @@ model Vehicle {
   /// Fälligkeiten "YYYY-MM-DD" (optional): Hinweis in der Planung
   tuevDue         String?
   serviceDue      String?
+  /// Raum zeigt in der Planung die Verteilungen des Verteilerbaus
+  showDistributions Boolean @default(false)
   active          Boolean   @default(true)
   /// Zeitpunkt der Deaktivierung (für automatisches Löschen)
   deactivatedAt DateTime?

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canEditDistributions, canSeeDistributions, dueState, endsAfterDue } from "@/lib/distributions";
+import { canEditDistributions, canSeeDistributions, distributionsOnDay, dueState, endsAfterDue } from "@/lib/distributions";
 
 describe("Verteilerbau – Rechte", () => {
   it("Admin immer, sonst nur mit Freigabe", () => {
@@ -31,5 +31,26 @@ describe("Verteilerbau – Fixtermin", () => {
     expect(endsAfterDue({ dueDate: "2026-12-10", endDate: "2026-12-11" })).toBe(true);
     expect(endsAfterDue({ dueDate: "2026-12-10", endDate: "2026-12-10" })).toBe(false);
     expect(endsAfterDue({ dueDate: null, endDate: "2026-12-10" })).toBe(false);
+  });
+});
+
+describe("Verteilerbau – Tagesansicht im Raum", () => {
+  const mk = (id: string, startDate: string | null, endDate: string | null, dueDate: string | null, status = "PLANNED") => ({ id, startDate, endDate, dueDate, status });
+  const list = [
+    mk("a", "2026-12-01", "2026-12-03", "2026-12-04"),
+    mk("b", "2026-12-02", null, null, "ACTIVE"),
+    mk("c", "2026-12-02", null, null, "DONE"),
+    mk("d", null, null, "2026-12-10"),
+  ];
+  const ids = (date: string) => distributionsOnDay(list, date).map((x) => x.d.id);
+  it("im Bauzeitraum, offenes Ende nur solange nicht erledigt", () => {
+    expect(ids("2026-12-01")).toEqual(["a"]);
+    expect(ids("2026-12-03")).toEqual(["a", "b"]);
+    expect(ids("2026-12-20")).toEqual(["b"]);
+  });
+  it("Fixtermin am Tag zählt auch außerhalb des Zeitraums", () => {
+    const day = distributionsOnDay(list, "2026-12-04");
+    expect(day.find((x) => x.d.id === "a")).toMatchObject({ working: false, dueToday: true });
+    expect(ids("2026-12-10")).toEqual(["b", "d"]);
   });
 });

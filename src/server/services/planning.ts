@@ -103,6 +103,7 @@ export async function getPlanningData(from: string, to: string): Promise<Plannin
         tuevDue: true,
         serviceDue: true,
         requiredLicense: true,
+        showDistributions: true,
         defaultMembers: { select: { employeeId: true }, orderBy: { sortOrder: "asc" } },
       },
       orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
@@ -117,6 +118,21 @@ export async function getPlanningData(from: string, to: string): Promise<Plannin
       select: { id: true, username: true, initials: true, employee: { select: { firstName: true, lastName: true, shortName: true } } },
     }),
   ]);
+
+  // Verteilerbau: für alle sichtbar, aber nur wenn ein aktiver Raum sie anzeigt
+  const distributions = vehicles.some((v) => v.kind === "ROOM" && v.showDistributions)
+    ? await db.distribution.findMany({
+        where: {
+          OR: [
+            { startDate: { not: null, lte: to }, OR: [{ endDate: { gte: from } }, { endDate: null, status: { not: "DONE" } }] },
+            { startDate: null, endDate: { gte: from, lte: to } },
+            { dueDate: { gte: from, lte: to } },
+          ],
+        },
+        select: { id: true, name: true, orderNumber: true, startDate: true, endDate: true, dueDate: true, status: true },
+        orderBy: [{ dueDate: "asc" }, { startDate: "asc" }, { name: "asc" }],
+      })
+    : [];
 
   return {
     from,
@@ -142,6 +158,7 @@ export async function getPlanningData(from: string, to: string): Promise<Plannin
       initials: userInitials(u),
       name: u.employee ? `${u.employee.firstName} ${u.employee.lastName}` : u.username,
     })),
+    distributions,
     settings: { defaultStartMin: settings.defaultStartMin, defaultEndMin: settings.defaultEndMin },
   };
 }

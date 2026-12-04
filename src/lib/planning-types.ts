@@ -37,6 +37,8 @@ export type PVehicle = {
   serviceDue?: string | null;
   /** benötigter Führerschein */
   requiredLicense?: string | null;
+  /** Raum zeigt die Verteilungen des Verteilerbaus */
+  showDistributions?: boolean;
 };
 export type PSite = {
   id: string;
@@ -96,6 +98,16 @@ export type PVehicleDay = {
   assignments: PAssignment[];
 };
 
+/** Verteilung aus dem Verteilerbau (nur Lesen, für den Verteilerbau-Raum) */
+export type PDistribution = {
+  id: string;
+  name: string;
+  orderNumber: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  dueDate: string | null;
+  status: string;
+};
 export type PlanningData = {
   from: string;
   to: string;
@@ -108,6 +120,8 @@ export type PlanningData = {
   outages: POutage[];
   vehicleDays: PVehicleDay[];
   planners: PPlanner[];
+  /** Verteilungen im Bereich – nur geladen, wenn ein Raum sie anzeigt */
+  distributions?: PDistribution[];
   settings: { defaultStartMin: number; defaultEndMin: number };
 };
 

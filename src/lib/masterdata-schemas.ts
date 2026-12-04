@@ -109,6 +109,8 @@ const vehicleBase = z.object({
   requiredLicense: z.enum(LICENSES).nullish().or(z.literal("")).transform((v) => (v ? v : null)),
   tuevDue: optionalDate,
   serviceDue: optionalDate,
+  /** Raum zeigt die Verteilungen des Verteilerbaus */
+  showDistributions: z.boolean().optional(),
   sortOrder: z.number().int().min(0).max(9999).default(0),
 });
 const vehicleRefine = <T extends { defaultDriverId?: string | null; defaultMemberIds?: string[] }>(s: z.ZodType<T>) =>
