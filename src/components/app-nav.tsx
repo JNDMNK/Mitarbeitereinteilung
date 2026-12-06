@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import type { NavItem } from "@/lib/navigation";
 
 function isActive(pathname: string, href: string) {
@@ -29,36 +30,100 @@ export function DesktopNav({ items }: { items: NavItem[] }) {
   );
 }
 
-/** Untere Tab-Leiste auf dem Smartphone: große Touchflächen */
+/** Reihenfolge, in der Bereiche einen festen Platz unten bekommen (der Rest landet unter „Mehr“) */
+const MOBILE_PRIORITY = ["/meine-einteilung", "/meine-baustellen", "/planung", "/abwesenheiten", "/stammdaten", "/verteilerbau", "/bauzeiten", "/einstellungen", "/konto"];
+const MAX_TABS = 5;
+
+/** Untere Tab-Leiste auf dem Smartphone: höchstens 5 große Tabs, weitere Bereiche unter „Mehr“ */
 export function MobileNav({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
+  const [open, setOpen] = useState(false);
   const all = [...items.filter((i) => !i.desktopOnly), { href: "/konto", label: "Konto", short: "Konto", icon: "⚙️", permission: "planning.view" as const }];
+  const rank = (href: string) => {
+    const r = MOBILE_PRIORITY.indexOf(href);
+    return r === -1 ? 99 : r;
+  };
+  const sorted = [...all].sort((a, b) => rank(a.href) - rank(b.href));
+  const fits = sorted.length <= MAX_TABS;
+  const main = fits ? all : sorted.slice(0, MAX_TABS - 1);
+  const more = fits ? [] : all.filter((i) => !main.includes(i));
+  const moreActive = more.some((i) => isActive(pathname, i.href));
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  const tab = (active: boolean, icon: string, label: string) => (
+    <>
+      <span className={`rounded-full px-4 py-0.5 text-xl leading-tight ${active ? "bg-brand-50" : ""}`} aria-hidden>
+        {icon}
+      </span>
+      <span className="max-w-full truncate px-0.5">{label}</span>
+    </>
+  );
+  const tabClass = (active: boolean) =>
+    `flex min-h-15 w-full flex-col items-center justify-center gap-0.5 text-xs font-semibold ${active ? "text-brand-700" : "text-muted"}`;
+
   return (
-    <nav
-      className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white pr-[env(safe-area-inset-right)] pb-[max(0.25rem,calc(env(safe-area-inset-bottom)_-_0.75rem))] pl-[env(safe-area-inset-left)] md:hidden"
-      aria-label="Hauptnavigation"
-    >
-      <ul className="grid" style={{ gridTemplateColumns: `repeat(${all.length}, minmax(0, 1fr))` }}>
-        {all.map((item) => {
-          const active = isActive(pathname, item.href);
-          return (
-            <li key={item.href}>
-              <Link
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold ${
-                  active ? "text-brand-700" : "text-muted"
-                }`}
-              >
-                <span className="text-xl" aria-hidden>
-                  {item.icon}
-                </span>
-                {item.short}
-              </Link>
+    <>
+      {open && (
+        <div className="no-print fixed inset-0 z-30 md:hidden" role="dialog" aria-modal="true" aria-label="Weitere Bereiche">
+          <button type="button" className="absolute inset-0 bg-black/45" aria-label="Schließen" onClick={() => setOpen(false)} />
+          <div className="absolute inset-x-0 bottom-[calc(3.75rem_+_max(0.25rem,calc(env(safe-area-inset-bottom)_-_0.75rem)))] rounded-t-2xl bg-white px-4 pt-2 pb-4 shadow-2xl">
+            <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-slate-300" aria-hidden />
+            <p className="mb-2 text-sm font-semibold text-muted">Weitere Bereiche</p>
+            <ul className="grid grid-cols-3 gap-2.5">
+              {more.map((item) => {
+                const active = isActive(pathname, item.href);
+                return (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      onClick={() => setOpen(false)}
+                      aria-current={active ? "page" : undefined}
+                      className={`flex h-21 flex-col items-center justify-center gap-1.5 rounded-xl border text-center text-sm font-semibold ${
+                        active ? "border-brand-600 bg-brand-50 text-brand-800" : "border-line bg-slate-50 active:bg-slate-100"
+                      }`}
+                    >
+                      <span className="text-2xl" aria-hidden>
+                        {item.icon}
+                      </span>
+                      {item.label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </div>
+      )}
+      <nav
+        className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white pr-[env(safe-area-inset-right)] pb-[max(0.25rem,calc(env(safe-area-inset-bottom)_-_0.75rem))] pl-[env(safe-area-inset-left)] md:hidden"
+        aria-label="Hauptnavigation"
+      >
+        <ul className="grid" style={{ gridTemplateColumns: `repeat(${main.length + (more.length ? 1 : 0)}, minmax(0, 1fr))` }}>
+          {main.map((item) => {
+            const active = !open && isActive(pathname, item.href);
+            return (
+              <li key={item.href}>
+                <Link href={item.href} onClick={() => setOpen(false)} aria-current={active ? "page" : undefined} className={tabClass(active)}>
+                  {tab(active, item.icon, item.short)}
+                </Link>
+              </li>
+            );
+          })}
+          {more.length > 0 && (
+            <li>
+              <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className={tabClass(open || moreActive)}>
+                {tab(open || moreActive, open ? "✕" : "☰", "Mehr")}
+              </button>
             </li>
-          );
-        })}
-      </ul>
-    </nav>
+          )}
+        </ul>
+      </nav>
+    </>
   );
 }
