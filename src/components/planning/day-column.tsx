@@ -508,19 +508,21 @@ export function DistributionLines({ items }: { items: DayDistribution[] }) {
   if (items.length === 0) return <p className="mt-0.5 text-xs text-muted">⚡ keine Verteilung</p>;
   return (
     <ul className="mt-1 space-y-0.5" aria-label="Verteilungen">
-      {items.map(({ d, working, dueToday }) => {
+      {items.map(({ d, working, dueToday, dueIn }) => {
         const st = asDistributionStatus(d.status);
         const done = st === "DONE";
+        const soon = !done && !dueToday && dueIn !== null;
         return (
           <li
             key={d.id}
-            className={`flex items-center gap-1.5 rounded-md bg-white px-1.5 py-0.5 text-sm ring-1 ${dueToday && !done ? "ring-red-300" : "ring-line"} ${done ? "text-slate-500" : ""}`}
-            title={`Verteilung · ${DISTRIBUTION_STATUS_LABELS[st]}${dueToday ? " · Fixtermin heute" : ""}${!working ? " · außerhalb des Bauzeitraums" : ""}`}
+            className={`flex items-center gap-1.5 rounded-md bg-white px-1.5 py-0.5 text-sm ring-1 ${dueToday && !done ? "ring-red-300" : soon ? "bg-amber-50 ring-amber-300" : "ring-line"} ${done ? "text-slate-500" : ""}`}
+            title={`Verteilung · ${DISTRIBUTION_STATUS_LABELS[st]}${dueToday ? " · Fixtermin heute" : soon ? ` · Fixtermin in ${dueIn} Tag${dueIn === 1 ? "" : "en"}` : ""}${!working ? " · außerhalb des Bauzeitraums" : ""}`}
           >
             <span className={`size-2 shrink-0 rounded-full ${DISTRIBUTION_DOT[st]}`} aria-label={DISTRIBUTION_STATUS_LABELS[st]} />
             <span className={`min-w-0 flex-1 truncate font-semibold ${done ? "line-through" : ""}`}>⚡ {d.name}</span>
             {d.orderNumber && <span className="shrink-0 font-mono text-xs text-muted">{d.orderNumber}</span>}
             {dueToday && <span className={`shrink-0 text-xs font-bold ${done ? "" : "text-red-700"}`}>🚩 raus</span>}
+            {soon && <span className="shrink-0 text-xs font-bold text-amber-800">🚩 in {dueIn} T</span>}
           </li>
         );
       })}

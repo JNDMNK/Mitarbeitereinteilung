@@ -270,6 +270,11 @@ function DayBody({ day }: { day: DDay }) {
                     {d.orderNumber && <span className="shrink-0 font-mono text-[0.75rem] text-muted">{d.orderNumber}</span>}
                     <span className="shrink-0 text-[0.75rem] text-muted">{DISTRIBUTION_STATUS_LABELS[st]}</span>
                     {d.dueToday && st !== "DONE" && <span className="shrink-0 text-[0.75rem] font-bold text-red-700">🚩 muss raus</span>}
+                    {!d.dueToday && d.dueIn !== null && st !== "DONE" && (
+                      <span className="shrink-0 rounded bg-amber-100 px-[0.25rem] text-[0.75rem] font-bold text-amber-900">
+                        🚩 raus in {d.dueIn} {d.dueIn === 1 ? "Tag" : "Tagen"}
+                      </span>
+                    )}
                   </li>
                 );
               })}

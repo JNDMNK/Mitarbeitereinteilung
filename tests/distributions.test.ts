@@ -51,6 +51,13 @@ describe("Verteilerbau – Tagesansicht im Raum", () => {
   it("Fixtermin am Tag zählt auch außerhalb des Zeitraums", () => {
     const day = distributionsOnDay(list, "2026-12-04");
     expect(day.find((x) => x.d.id === "a")).toMatchObject({ working: false, dueToday: true });
-    expect(ids("2026-12-10")).toEqual(["b", "d"]);
+    // Fixtermin heute steht vorne
+    expect(ids("2026-12-10")).toEqual(["d", "b"]);
+  });
+  it("Vorwarnung bis 3 Tage vor dem Fixtermin, nur offene", () => {
+    expect(distributionsOnDay(list, "2026-12-07").find((x) => x.d.id === "d")).toMatchObject({ working: false, dueIn: 3 });
+    expect(ids("2026-12-06")).not.toContain("d");
+    const done = [mk("e", null, null, "2026-12-10", "DONE")];
+    expect(distributionsOnDay(done, "2026-12-08")).toEqual([]);
   });
 });

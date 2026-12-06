@@ -21,7 +21,7 @@ function dayTitle(date: string, today: string) {
 export default async function MyAssignmentsPage() {
   const { user } = await requirePagePermission("planning.view");
   // beim Mitarbeiter ausgeschaltet → direkt zur Planung
-  if (user.employee && !user.employee.showMyPlanning) redirect("/planung");
+  if (user.employee && !user.employee.showMyPlanning) redirect(user.employee.qualification === "MEISTER" ? "/meine-baustellen" : "/planung");
   if (!user.employeeId) {
     return (
       <>

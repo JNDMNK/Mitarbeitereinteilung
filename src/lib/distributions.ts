@@ -47,20 +47,30 @@ export function endsAfterDue(d: { dueDate: string | null; endDate: string | null
   return !!d.dueDate && !!d.endDate && d.endDate > d.dueDate;
 }
 
-/** Verteilungen an einem Tag: im Bauzeitraum (offenes Ende, solange nicht erledigt) oder Fixtermin am Tag */
+/** Vorwarnung vor dem Fixtermin (Tage) */
+export const DUE_WARN_DAYS = 3;
+
+/**
+ * Verteilungen an einem Tag: im Bauzeitraum (offenes Ende, solange nicht erledigt),
+ * Fixtermin am Tag oder Fixtermin in den nächsten DUE_WARN_DAYS Tagen (Vorwarnung, nur offene).
+ * dueIn = Tage bis zum Fixtermin (0 = heute), sonst null.
+ */
 export function distributionsOnDay<T extends { startDate: string | null; endDate: string | null; dueDate: string | null; status: string }>(
   list: T[],
   date: string,
-): { d: T; working: boolean; dueToday: boolean }[] {
-  const out: { d: T; working: boolean; dueToday: boolean }[] = [];
+): { d: T; working: boolean; dueToday: boolean; dueIn: number | null }[] {
+  const out: { d: T; working: boolean; dueToday: boolean; dueIn: number | null }[] = [];
   for (const d of list) {
     const done = asDistributionStatus(d.status) === "DONE";
     const start = d.startDate ?? d.endDate;
     const working = !!start && start <= date && (d.endDate ? d.endDate >= date : !done);
     const dueToday = d.dueDate === date;
-    if (working || dueToday) out.push({ d, working, dueToday });
+    const days = d.dueDate ? diffDays(date, d.dueDate) : null;
+    const dueIn = days !== null && days >= 0 && days <= DUE_WARN_DAYS && (!done || days === 0) ? days : null;
+    if (working || dueToday || (dueIn !== null && !done)) out.push({ d, working, dueToday, dueIn });
   }
-  return out;
+  // dringendste zuerst
+  return out.sort((a, b) => (a.dueIn ?? 99) - (b.dueIn ?? 99));
 }
 
 /** Farbpunkt je Status (gleich wie im Zeitstrahl) */

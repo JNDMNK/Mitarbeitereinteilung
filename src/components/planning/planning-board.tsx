@@ -59,6 +59,8 @@ export function PlanningBoard(props: Props) {
 
 function Board({ initialStart, initialData, today, canEdit, ownEmployeeId, hideWeekends: initialHideWeekends, hideHolidays: initialHideHolidays, planningView, hiddenDepartments: initialHidden }: Props) {
   const [hiddenDeps, setHiddenDeps] = useState<string[]>(initialHidden);
+  /** Nur Baustellen dieser Meister zeigen (leer = alle; "none" = ohne Meister) */
+  const [managerFilter, setManagerFilter] = useState<string[]>([]);
   const [hideWeekends, setHideWeekends] = useState(initialHideWeekends);
   const [hideHolidays, setHideHolidays] = useState(initialHideHolidays);
   const hide = useMemo(() => ({ weekends: hideWeekends, holidays: hideHolidays }), [hideWeekends, hideHolidays]);
@@ -128,9 +130,21 @@ function Board({ initialStart, initialData, today, canEdit, ownEmployeeId, hideW
   const dayViews = useMemo(() => {
     const m = new Map<string, ReturnType<typeof buildDay>>();
     const hidden = new Set(hiddenDeps);
-    if (data && idx) for (const d of days) m.set(d, filterDayByDepartments(buildDay(data, idx, d), idx, hidden));
+    const managers = new Set(managerFilter);
+    if (data && idx)
+      for (const d of days) {
+        const view = filterDayByDepartments(buildDay(data, idx, d), idx, hidden);
+        m.set(d, managers.size ? { ...view, sites: view.sites.filter((g) => managers.has(g.site.managerId ?? "none")) } : view);
+      }
     return m;
-  }, [data, idx, days, hiddenDeps]);
+  }, [data, idx, days, hiddenDeps, managerFilter]);
+  // Meister mit Baustellen im geladenen Bereich (Legende/Filter)
+  const managerList = useMemo(() => {
+    if (!data) return [];
+    const used = new Set(data.sites.map((s) => s.managerId ?? "none"));
+    return (data.managers ?? []).filter((m) => used.has(m.id));
+  }, [data]);
+  const hasUnmanaged = !!data?.sites.some((s) => !s.managerId);
 
   async function changeHidden(next: string[]) {
     setHiddenDeps(next);
@@ -395,6 +409,45 @@ function Board({ initialStart, initialData, today, canEdit, ownEmployeeId, hideW
                 )}
               </div>
             </details>
+            {managerList.length > 0 && (
+              <details className="relative" data-dropdown>
+                <summary
+                  className={`flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg border px-3 font-semibold ${managerFilter.length ? "border-brand-600 bg-brand-50 text-brand-800" : "border-line hover:bg-slate-50"}`}
+                  title="Meister-Farben und Filter"
+                >
+                  <span aria-hidden>👷</span> Meister
+                  {managerFilter.length > 0 && <span className="rounded-full bg-brand-700 px-2 text-xs leading-5 text-white">{managerFilter.length}</span>} ▾
+                </summary>
+                <div className="absolute right-0 z-40 mt-1 w-72 max-w-[calc(100vw-2rem)] rounded-xl bg-white p-2 shadow-xl ring-1 ring-line md:right-auto md:left-0">
+                  <p className="px-2 pb-1 text-xs text-muted">Farbe = Meister der Baustelle. Anhaken zeigt nur dessen Baustellen.</p>
+                  {[...managerList.map((m) => ({ id: m.id, name: m.name, color: m.color })), ...(hasUnmanaged ? [{ id: "none", name: "ohne Meister", color: null }] : [])].map((m) => (
+                    <label key={m.id} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-2 hover:bg-slate-50">
+                      <input
+                        type="checkbox"
+                        className="size-5 accent-brand-600"
+                        checked={managerFilter.includes(m.id)}
+                        onChange={(e) => setManagerFilter((v) => (e.target.checked ? [...v, m.id] : v.filter((x) => x !== m.id)))}
+                      />
+                      <span className={`size-4 shrink-0 rounded-full ring-1 ring-black/10 ${m.color ? "" : "bg-[repeating-linear-gradient(45deg,#e2e8f0_0_3px,#fff_3px_6px)]"}`} style={m.color ? { backgroundColor: m.color } : undefined} aria-hidden />
+                      <span className={m.id === "none" ? "text-muted italic" : ""}>{m.name}</span>
+                    </label>
+                  ))}
+                  {managerFilter.length > 0 && (
+                    <button type="button" onClick={() => setManagerFilter([])} className="mt-1 min-h-10 w-full rounded-lg border border-line text-sm font-semibold hover:bg-slate-50">
+                      Alle Baustellen zeigen
+                    </button>
+                  )}
+                  {managerList.length > 0 && (
+                    <a
+                      href={`/meine-baustellen?meister=${encodeURIComponent(managerFilter.find((x) => x !== "none") ?? managerList[0].id)}`}
+                      className="mt-1 flex min-h-10 items-center justify-center rounded-lg text-sm font-semibold text-brand-700 hover:bg-slate-50"
+                    >
+                      Übersicht des Meisters öffnen →
+                    </a>
+                  )}
+                </div>
+              </details>
+            )}
             <div className="flex overflow-hidden rounded-lg border border-line" role="group" aria-label="Ansicht">
               {(
                 [
@@ -441,6 +494,19 @@ function Board({ initialStart, initialData, today, canEdit, ownEmployeeId, hideW
           )}
           <button type="button" onClick={() => changeHidden([])} className="ml-auto min-h-9 rounded-lg border border-line bg-white px-3 font-semibold hover:bg-slate-50">
             Alle einblenden
+          </button>
+        </div>
+      )}
+
+      {managerFilter.length > 0 && (
+        <div className="no-print flex flex-wrap items-center gap-2 rounded-lg border border-brand-100 bg-brand-50 px-3 py-2 text-sm">
+          <span className="font-semibold text-brand-800">
+            👷 Nur Baustellen von:{" "}
+            {managerFilter.map((id) => (id === "none" ? "ohne Meister" : (data?.managers?.find((m) => m.id === id)?.name ?? "?"))).join(", ")}
+          </span>
+          <span className="text-muted">(Fahrzeuge anderer Baustellen sind ausgeblendet)</span>
+          <button type="button" onClick={() => setManagerFilter([])} className="ml-auto min-h-9 rounded-lg border border-line bg-white px-3 font-semibold hover:bg-slate-50">
+            Alle zeigen
           </button>
         </div>
       )}

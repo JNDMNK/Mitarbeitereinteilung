@@ -7,7 +7,7 @@ import type { PEmployee, PlanningData } from "./planning-types";
 import { buildDay, buildIndexes, type VehicleSlot } from "./planning-view";
 
 export type DPerson = { id: string; name: string; badge: string; quali: string; color: string };
-export type DDistribution = { id: string; name: string; orderNumber: string | null; status: string; dueToday: boolean };
+export type DDistribution = { id: string; name: string; orderNumber: string | null; status: string; dueToday: boolean; dueIn: number | null };
 export type DVehicle = { id: string; plate: string; name: string; isRoom: boolean; time?: string; note?: string | null; fixed?: string | null; fixedNote?: string | null; crew: DPerson[]; warning?: string; distributions?: DDistribution[] };
 export type DSite = { id: string; name: string; orderNumber: string | null; address: string | null; color: string; manager?: string | null; vehicles: DVehicle[] };
 export type DDay = {
@@ -87,7 +87,7 @@ export function buildDisplayDays(data: PlanningData, days: string[], today: stri
         .map((r) => ({
           ...vehicle(r),
           distributions: r.vehicle.showDistributions
-            ? day.distributions.map(({ d, dueToday }) => ({ id: d.id, name: d.name, orderNumber: d.orderNumber, status: d.status, dueToday }))
+            ? day.distributions.map(({ d, dueToday, dueIn }) => ({ id: d.id, name: d.name, orderNumber: d.orderNumber, status: d.status, dueToday, dueIn }))
             : undefined,
         })),
       unavailable: day.poolVehicles.filter((p) => p.unavailable).map((p) => ({ plate: p.vehicle.licensePlate, name: p.vehicle.name, text: p.unavailable!.text })),

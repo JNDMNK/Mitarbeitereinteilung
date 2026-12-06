@@ -14,6 +14,8 @@ export type TimelineSite = {
   startDate: string | null;
   endDate: string | null;
   version: number;
+  /** zuständiger Meister */
+  managerId: string | null;
   /** Tage im Zeitraum, an denen die Baustelle in der Planung eingeteilt ist */
   plannedDays: string[];
 };
@@ -44,6 +46,7 @@ export async function getSiteTimeline(from: string, to: string): Promise<Timelin
       startDate: true,
       endDate: true,
       version: true,
+      managerId: true,
     },
     orderBy: [{ startDate: "asc" }, { name: "asc" }],
   });

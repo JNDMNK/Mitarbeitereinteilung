@@ -20,7 +20,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     (i) =>
       can(user.role, i.permission) &&
       (i.href !== "/meine-einteilung" || (user.employeeId && user.employee?.showMyPlanning !== false)) &&
-      (i.feature !== "distributions" || canSeeDistributions(user)),
+      (i.feature !== "distributions" || canSeeDistributions(user)) &&
+      // nur für Meister (verknüpfter Mitarbeiter mit Ausbildungsstand Meister)
+      (i.feature !== "manager" || user.employee?.qualification === "MEISTER"),
   );
   const settings = await db.appSettings.findUnique({ where: { id: 1 }, select: { companyName: true, logoFile: true } });
   const displayName = user.employee ? `${user.employee.firstName} ${user.employee.lastName}` : user.username;

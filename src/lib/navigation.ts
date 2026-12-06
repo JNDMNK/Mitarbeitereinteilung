@@ -8,11 +8,12 @@ export type NavItem = {
   icon: string;
   desktopOnly?: boolean;
   /** zusätzlich zur Rolle: Freigabe am Benutzer nötig */
-  feature?: "distributions";
+  feature?: "distributions" | "manager";
 };
 
 export const NAV_ITEMS: NavItem[] = [
   { href: "/meine-einteilung", label: "Meine Einteilung", short: "Meine", permission: "planning.view", icon: "👤" },
+  { href: "/meine-baustellen", label: "Meine Baustellen", short: "Baustellen", permission: "planning.view", icon: "👷", feature: "manager" },
   { href: "/planung", label: "Planung", short: "Planung", permission: "planning.view", icon: "📅" },
   { href: "/bauzeiten", label: "Bauzeiten", short: "Bauzeit", permission: "masterdata.edit", icon: "📊" },
   { href: "/verteilerbau", label: "Verteilerbau", short: "Verteiler", permission: "planning.view", icon: "⚡", feature: "distributions" },

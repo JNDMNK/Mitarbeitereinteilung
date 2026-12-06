@@ -34,11 +34,20 @@ function statusHint(s: TimelineSite, today: string): string | null {
   return null;
 }
 
-export function SiteTimeline({ sites, from, to, months, today }: { sites: TimelineSite[]; from: string; to: string; months: MonthsOption; today: string }) {
+type Manager = { id: string; name: string; color: string | null };
+
+export function SiteTimeline({ sites, managers = [], from, to, months, today }: { sites: TimelineSite[]; managers?: Manager[]; from: string; to: string; months: MonthsOption; today: string }) {
   const [shown, setShown] = useState<Record<SiteStatus, boolean>>({ PLANNED: true, ACTIVE: true, DONE: true });
   const [query, setQuery] = useState("");
   const [showAdHoc, setShowAdHoc] = useState(true);
   const [selected, setSelected] = useState<string | null>(null);
+  /** "" = alle, "none" = ohne Meister, sonst Meister-ID */
+  const [manager, setManager] = useState("");
+  const managerName = new Map(managers.map((m) => [m.id, m.name]));
+  // Legende: nur Meister, die im Bereich Baustellen haben
+  const managerCounts = new Map<string, number>();
+  for (const s of sites) managerCounts.set(s.managerId ?? "none", (managerCounts.get(s.managerId ?? "none") ?? 0) + 1);
+  const legend = managers.filter((m) => managerCounts.has(m.id));
 
   const counts = useMemo(() => {
     const c: Record<SiteStatus, number> = { PLANNED: 0, ACTIVE: 0, DONE: 0 };
@@ -51,6 +60,7 @@ export function SiteTimeline({ sites, from, to, months, today }: { sites: Timeli
       (s) =>
         shown[asStatus(s.status)] &&
         (showAdHoc || !s.adHoc) &&
+        (!manager || (manager === "none" ? !s.managerId : s.managerId === manager)) &&
         (!q || [s.name, s.customer, s.address, s.orderNumber].some((v) => v?.toLowerCase().includes(q))),
     )
     .map((s) => ({
@@ -60,7 +70,7 @@ export function SiteTimeline({ sites, from, to, months, today }: { sites: Timeli
       status: asStatus(s.status),
       startDate: s.startDate,
       endDate: s.endDate,
-      subtitle: `${SITE_STATUS_LABELS[asStatus(s.status)]}${s.adHoc ? " · frei" : ""} · ${periodText(s)}`,
+      subtitle: `${SITE_STATUS_LABELS[asStatus(s.status)]}${s.adHoc ? " · frei" : ""}${s.managerId && managerName.get(s.managerId) ? ` · 👷 ${managerName.get(s.managerId)}` : ""} · ${periodText(s)}`,
       hint: statusHint(s, today),
       dots: s.plannedDays,
     }));
@@ -85,11 +95,44 @@ export function SiteTimeline({ sites, from, to, months, today }: { sites: Timeli
             <input type="checkbox" className="size-5 accent-brand-600" checked={showAdHoc} onChange={(e) => setShowAdHoc(e.target.checked)} />
             freie Einträge
           </label>
+          {legend.length > 0 && (
+            <select
+              value={manager}
+              onChange={(e) => setManager(e.target.value)}
+              aria-label="Nach Meister filtern"
+              className={`min-h-10 rounded-lg border px-2 text-sm font-semibold ${manager ? "border-brand-600 bg-brand-50 text-brand-800" : "border-line bg-white"}`}
+            >
+              <option value="">👷 alle Meister</option>
+              {legend.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name} ({managerCounts.get(m.id)})
+                </option>
+              ))}
+              {managerCounts.has("none") && <option value="none">ohne Meister ({managerCounts.get("none")})</option>}
+            </select>
+          )}
           <span className="ml-auto hidden items-center gap-1.5 text-xs text-muted md:flex">
             <span className="inline-block size-2 rounded-full bg-ink" aria-hidden /> eingeteilt
             <span className="ml-2 inline-block h-3 w-0.5 bg-brand-600" aria-hidden /> heute
           </span>
         </div>
+        {legend.length > 0 && (
+          <div className="flex w-full flex-wrap items-center gap-1.5 text-sm" aria-label="Meister-Farben">
+            <span className="text-xs text-muted">Meister:</span>
+            {legend.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                aria-pressed={manager === m.id}
+                onClick={() => setManager((v) => (v === m.id ? "" : m.id))}
+                className={`flex min-h-9 items-center gap-1.5 rounded-full px-2.5 ring-1 ${manager === m.id ? "bg-slate-100 font-semibold ring-ink" : "bg-white ring-line hover:bg-slate-50"}`}
+              >
+                <span className="size-3 rounded-full ring-1 ring-black/10" style={{ backgroundColor: m.color ?? "#cbd5e1" }} aria-hidden />
+                {m.name}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <GanttChart
@@ -109,12 +152,12 @@ export function SiteTimeline({ sites, from, to, months, today }: { sites: Timeli
       />
       <p className="text-xs text-muted">Nur Baustellen mit hinterlegtem Zeitraum. Offenes Ende läuft bis zum rechten Rand aus. Antippen zeigt Details und den Status zum Ändern.</p>
 
-      {site && <SiteDetail key={site.id} site={site} today={today} from={from} to={to} onClose={() => setSelected(null)} />}
+      {site && <SiteDetail key={site.id} site={site} managerLabel={site.managerId ? (managerName.get(site.managerId) ?? null) : null} today={today} from={from} to={to} onClose={() => setSelected(null)} />}
     </div>
   );
 }
 
-function SiteDetail({ site, today, from, to, onClose }: { site: TimelineSite; today: string; from: string; to: string; onClose: () => void }) {
+function SiteDetail({ site, managerLabel, today, from, to, onClose }: { site: TimelineSite; managerLabel: string | null; today: string; from: string; to: string; onClose: () => void }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -145,6 +188,12 @@ function SiteDetail({ site, today, from, to, onClose }: { site: TimelineSite; to
         <dl className="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-1 text-sm">
           <dt className="text-muted">Zeitraum</dt>
           <dd className="font-semibold">📅 {periodText(site)}</dd>
+          {managerLabel && (
+            <>
+              <dt className="text-muted">Meister</dt>
+              <dd className="font-semibold">👷 {managerLabel}</dd>
+            </>
+          )}
           {site.customer && (
             <>
               <dt className="text-muted">Kunde</dt>

@@ -5,7 +5,7 @@ import { absenceOn, crewWarnings, siteWarnings, type Warning } from "./planning-
 import { distributionsOnDay } from "./distributions";
 import type { PAbsence, PAbsenceType, PAssignment, PDistribution, PEmployee, PlanningData, POutage, PSite, PVehicle, PVehicleDay } from "./planning-types";
 
-export type DayDistribution = { d: PDistribution; working: boolean; dueToday: boolean };
+export type DayDistribution = { d: PDistribution; working: boolean; dueToday: boolean; dueIn: number | null };
 export type AbsentEntry = { employee: PEmployee; absence: PAbsence; type: PAbsenceType | undefined };
 export type OwnerInfo = {
   employee: PEmployee;

@@ -2,6 +2,7 @@ import "server-only";
 import type { z } from "zod";
 import { isAvailableOn, isoWeekday, OUTAGE_ICON, outageLabel, WEEKDAY_OPTIONS, worksOn } from "@/lib/constants";
 import { addDays, diffDays, formatDayShort, formatRange, weekdayShort } from "@/lib/dates";
+import { DUE_WARN_DAYS } from "@/lib/distributions";
 import { isDayOff, isFirstWorkdayOfWeek, remainingWorkdaysOfWeek } from "@/lib/holidays";
 import { absenceOn, findOverlap, siteWarnings, timeRange } from "@/lib/planning-logic";
 import type {
@@ -133,7 +134,8 @@ export async function getPlanningData(from: string, to: string): Promise<Plannin
           OR: [
             { startDate: { not: null, lte: to }, OR: [{ endDate: { gte: from } }, { endDate: null, status: { not: "DONE" } }] },
             { startDate: null, endDate: { gte: from, lte: to } },
-            { dueDate: { gte: from, lte: to } },
+            // inkl. Vorwarnung: Fixtermin bis zu DUE_WARN_DAYS Tage nach dem Bereich
+            { dueDate: { gte: from, lte: addDays(to, DUE_WARN_DAYS) } },
           ],
         },
         select: { id: true, name: true, orderNumber: true, startDate: true, endDate: true, dueDate: true, status: true },
