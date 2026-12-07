@@ -26,6 +26,8 @@ export function LoginForm({ next, appOrigin }: { next?: string; appOrigin: strin
       const res = await api<{ redirectTo: string }>("/api/auth/login", {
         body: { username: form.get("username"), password: form.get("password") },
       });
+      // gespeicherte „Meine Einteilung“ einer früheren Anmeldung verwerfen
+      if ("caches" in window) await caches.delete("einteilung-mine").catch(() => false);
       const target = res.redirectTo === "/passwort-aendern" ? res.redirectTo : (next ?? res.redirectTo);
       window.location.assign(target);
     } catch (err) {

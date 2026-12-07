@@ -20,6 +20,10 @@ export type MyDay = {
     orderNumber: string | null;
     note: string | null;
     color: string;
+    contactName: string | null;
+    contactPhone: string | null;
+    accessNote: string | null;
+    files: { id: string; name: string; mime: string; size: number }[];
     startMin: number;
     endMin: number;
     assignmentNote: string | null;
@@ -56,7 +60,21 @@ export async function getMyAssignments(employeeId: string, from: string, days = 
                 fixed: true,
                 fixedTimeMin: true,
                 fixedNote: true,
-                site: { select: { id: true, name: true, address: true, customer: true, orderNumber: true, note: true, color: true } },
+                site: {
+                  select: {
+                    id: true,
+                    name: true,
+                    address: true,
+                    customer: true,
+                    orderNumber: true,
+                    note: true,
+                    color: true,
+                    contactName: true,
+                    contactPhone: true,
+                    accessNote: true,
+                    files: { select: { id: true, name: true, mime: true, size: true }, orderBy: { createdAt: "asc" } },
+                  },
+                },
               },
             },
           },

@@ -10,6 +10,8 @@ export function LogoutButton({ variant = "secondary", className }: { variant?: "
       className={className}
       onClick={async () => {
         try {
+          // offline gespeicherte „Meine Einteilung“ vom Gerät entfernen
+          if ("caches" in window) await caches.delete("einteilung-mine").catch(() => false);
           await api("/api/auth/logout", { method: "POST" });
         } finally {
           // Voller Seitenwechsel: Client-Zustand und CSRF-Token verwerfen

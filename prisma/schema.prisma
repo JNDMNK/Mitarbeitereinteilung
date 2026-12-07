@@ -72,6 +72,8 @@ model User {
   pushSubscriptions   PushSubscription[]
   messagesSent        Message[]          @relation("MessageSender")
   messagesReceived    MessageRecipient[]
+  messageTemplates    MessageTemplate[]
+  siteFiles           SiteFile[]
 }
 
 /// Serverseitige Sitzungen: widerrufbar (Passwort-Reset, Deaktivierung).
@@ -262,6 +264,10 @@ model Site {
   /// "PLANNED" | "ACTIVE" | "DONE"
   status      String   @default("PLANNED")
   note        String?
+  /// Infos für Monteure: Ansprechpartner vor Ort, Zugang/Schlüssel/Parken
+  contactName  String?
+  contactPhone String?
+  accessNote   String?
   color       String   // "#RRGGBB"
   /// zuständiger Meister; dessen Farbe wird für die Baustelle übernommen
   managerId   String?
@@ -277,6 +283,7 @@ model Site {
 
   assignments SiteAssignment[]
   distributions Distribution[]
+  files       SiteFile[]
 
   @@index([status, active])
   @@index([adHoc, active])
@@ -474,6 +481,11 @@ model MessageRecipient {
   userId    String
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   readAt    DateTime?
+  /// "Verstanden" getippt
+  ackAt     DateTime?
+  /// kurze Antwort des Empfängers
+  reply     String?
+  repliedAt DateTime?
 
   @@unique([messageId, userId])
   @@index([userId, readAt])
@@ -487,4 +499,32 @@ model PushAssignmentState {
   updatedAt  DateTime @updatedAt
 
   @@id([employeeId, date])
+}
+
+/// Plan, Foto oder Dokument zur Baustelle (Datei unter DATA_DIR/uploads/sites)
+model SiteFile {
+  id          String   @id @default(cuid())
+  siteId      String
+  site        Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  name        String
+  mime        String
+  size        Int
+  /// Dateiname auf der Platte (selbst erzeugt)
+  storedName  String   @unique
+  uploadedById String?
+  uploadedBy  User?    @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+
+  @@index([siteId])
+}
+
+/// Vorlage für häufige Nachrichten
+model MessageTemplate {
+  id          String   @id @default(cuid())
+  title       String
+  body        String
+  sortOrder   Int      @default(0)
+  createdById String?
+  createdBy   User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
 }

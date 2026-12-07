@@ -5,8 +5,10 @@ import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api-client";
 import { formatDayShort } from "@/lib/dates";
+import { fillTemplate } from "@/lib/message-templates";
 import { ROLE_LABELS, type Role } from "@/lib/roles";
 import type { RecipientOption } from "@/server/services/messages";
+import type { MessageTemplateItem } from "@/server/services/message-templates";
 
 type Props = {
   date: string;
@@ -15,10 +17,15 @@ type Props = {
   max: number;
   preset: "planned" | null;
   presetIds: string[];
+  /** Textanfang (z. B. aus der Planung) */
+  presetText?: string;
+  /** gewählte Mitarbeiter ohne Login */
+  unreachable?: string[];
+  templates?: MessageTemplateItem[];
 };
 
 /** Nachricht verfassen: Empfänger einzeln, nach Abteilung, alle oder "am Tag eingeteilt" */
-export function Composer({ date, recipients, selfId, max, preset, presetIds }: Props) {
+export function Composer({ date, recipients, selfId, max, preset, presetIds, presetText = "", unreachable = [], templates: initialTemplates = [] }: Props) {
   const router = useRouter();
   const others = useMemo(() => recipients.filter((r) => r.userId !== selfId), [recipients, selfId]);
   const [selected, setSelected] = useState<Set<string>>(() => {
@@ -26,11 +33,35 @@ export function Composer({ date, recipients, selfId, max, preset, presetIds }: P
     const valid = new Set(others.map((r) => r.userId));
     return new Set(presetIds.filter((id) => valid.has(id)));
   });
-  const [body, setBody] = useState("");
+  const [body, setBody] = useState(presetText);
   const [important, setImportant] = useState(false);
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [templates, setTemplates] = useState(initialTemplates);
+  const [editTemplates, setEditTemplates] = useState(false);
+
+  async function saveTemplate() {
+    const title = window.prompt("Name der Vorlage (z. B. „Treffpunkt Lager“):")?.trim();
+    if (!title) return;
+    try {
+      const t = await api<MessageTemplateItem>("/api/message-templates", { method: "POST", body: { title, body } });
+      setTemplates((l) => [...l, t]);
+      setMsg({ ok: true, text: `✓ Vorlage „${t.title}“ gespeichert.` });
+    } catch (err) {
+      setMsg({ ok: false, text: (err as Error).message });
+    }
+  }
+
+  async function removeTemplate(t: MessageTemplateItem) {
+    if (!confirm(`Vorlage „${t.title}“ löschen?`)) return;
+    try {
+      await api(`/api/message-templates/${t.id}`, { method: "DELETE" });
+      setTemplates((l) => l.filter((x) => x.id !== t.id));
+    } catch (err) {
+      setMsg({ ok: false, text: (err as Error).message });
+    }
+  }
 
   const departments = useMemo(() => {
     const m = new Map<string, { id: string; name: string; color: string; ids: string[] }>();
@@ -94,6 +125,38 @@ export function Composer({ date, recipients, selfId, max, preset, presetIds }: P
 
   return (
     <form onSubmit={send} className="space-y-3">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="mr-1 text-sm font-semibold text-muted">Vorlagen:</span>
+        {templates.map((t) =>
+          editTemplates ? (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => removeTemplate(t)}
+              className="flex min-h-10 items-center gap-1 rounded-full border border-red-300 bg-red-50 px-3 text-left text-sm font-semibold text-red-900 hover:bg-red-100"
+              aria-label={`Vorlage ${t.title} löschen`}
+            >
+              ✕ {t.title}
+            </button>
+          ) : (
+            <button
+              key={t.id}
+              type="button"
+              title={t.body}
+              onClick={() => setBody(fillTemplate(t.body, date).slice(0, max))}
+              className="min-h-10 rounded-full border border-line bg-slate-50 px-3 text-left text-sm font-semibold hover:bg-brand-50"
+            >
+              {t.title}
+            </button>
+          ),
+        )}
+        {templates.length > 0 && (
+          <button type="button" onClick={() => setEditTemplates((v) => !v)} className="min-h-10 rounded-full px-2 text-sm font-semibold text-muted hover:bg-slate-100">
+            {editTemplates ? "Fertig" : "✎"}
+            <span className="sr-only"> Vorlagen bearbeiten</span>
+          </button>
+        )}
+      </div>
       <label className="block">
         <span className="sr-only">Nachricht</span>
         <textarea
@@ -105,8 +168,17 @@ export function Composer({ date, recipients, selfId, max, preset, presetIds }: P
           placeholder="z. B. Morgen 6:30 Uhr Treffpunkt Lager – Material für Kita mitnehmen."
           className="block w-full rounded-lg border border-line px-3 py-2 text-base"
         />
-        <span className="mt-0.5 block text-right text-xs text-muted">
-          {body.length}/{max}
+        <span className="mt-0.5 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+          {body.trim() ? (
+            <button type="button" onClick={saveTemplate} className="min-h-9 rounded-lg px-1 font-semibold text-brand-700 underline hover:bg-brand-50">
+              ＋ Als Vorlage speichern
+            </button>
+          ) : (
+            <span>Platzhalter in Vorlagen: {"{datum}"} = gewählter Tag, {"{heute}"}, {"{morgen}"}</span>
+          )}
+          <span className="ml-auto">
+            {body.length}/{max}
+          </span>
         </span>
       </label>
       <label className="flex min-h-11 cursor-pointer items-center gap-3">
@@ -165,7 +237,12 @@ export function Composer({ date, recipients, selfId, max, preset, presetIds }: P
         <p className="text-xs text-muted">Nur Mitarbeiter mit eigenem Login. 📵 = kein Push aktiviert, sieht die Nachricht beim nächsten Öffnen der App.</p>
       </fieldset>
 
-      {withoutPush > 0 && <p className="text-sm text-amber-900">📵 {withoutPush} der gewählten Empfänger haben (noch) keinen Push aktiviert.</p>}
+      {unreachable.length > 0 && (
+        <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          Ohne eigenen Login, daher nicht erreichbar: <strong>{unreachable.join(", ")}</strong>
+        </p>
+      )}
+      {withoutPush > 0 && <p className="text-sm text-amber-900">📵 {withoutPush} der gewählten Empfänger {withoutPush === 1 ? "hat" : "haben"} (noch) keinen Push aktiviert.</p>}
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={busy || selected.size === 0 || !body.trim()}>
           📨 Senden{selected.size ? ` an ${selected.size}` : ""}

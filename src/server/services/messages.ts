@@ -15,7 +15,25 @@ export const messageSendSchema = z.object({
   userIds: z.array(z.string().min(1).max(64)).min(1, "Bitte mindestens einen Empfänger wählen.").max(500),
 });
 
-export type InboxItem = { id: string; messageId: string; body: string; important: boolean; createdAt: string; sender: string; readAt: string | null };
+export const REPLY_MAX = 300;
+
+export const messageRespondSchema = z.object({
+  recipientId: z.string().min(1).max(64),
+  ack: z.boolean().optional(),
+  reply: z.string().trim().max(REPLY_MAX, `Höchstens ${REPLY_MAX} Zeichen.`).nullable().optional(),
+});
+
+export type InboxItem = {
+  id: string;
+  messageId: string;
+  body: string;
+  important: boolean;
+  createdAt: string;
+  sender: string;
+  readAt: string | null;
+  ackAt: string | null;
+  reply: string | null;
+};
 export type SentItem = {
   id: string;
   body: string;
@@ -23,7 +41,7 @@ export type SentItem = {
   createdAt: string;
   sender: string;
   mine: boolean;
-  recipients: { name: string; readAt: string | null }[];
+  recipients: { name: string; readAt: string | null; ackAt: string | null; reply: string | null; repliedAt: string | null }[];
 };
 export type RecipientOption = {
   userId: string;
@@ -52,7 +70,7 @@ export async function listInbox(userId: string, take = 100): Promise<InboxItem[]
     where: { userId },
     orderBy: { message: { createdAt: "desc" } },
     take,
-    select: { id: true, readAt: true, message: { select: { id: true, body: true, important: true, createdAt: true, sender: { select: userNameSelect } } } },
+    select: { id: true, readAt: true, ackAt: true, reply: true, message: { select: { id: true, body: true, important: true, createdAt: true, sender: { select: userNameSelect } } } },
   });
   return rows.map((r) => ({
     id: r.id,
@@ -62,6 +80,8 @@ export async function listInbox(userId: string, take = 100): Promise<InboxItem[]
     createdAt: r.message.createdAt.toISOString(),
     sender: userName(r.message.sender),
     readAt: r.readAt?.toISOString() ?? null,
+    ackAt: r.ackAt?.toISOString() ?? null,
+    reply: r.reply,
   }));
 }
 
@@ -77,7 +97,7 @@ export async function listSent(viewerId: string, take = 50): Promise<SentItem[]>
       createdAt: true,
       senderId: true,
       sender: { select: userNameSelect },
-      recipients: { select: { readAt: true, user: { select: userNameSelect } } },
+      recipients: { select: { readAt: true, ackAt: true, reply: true, repliedAt: true, user: { select: userNameSelect } } },
     },
   });
   return rows.map((m) => ({
@@ -88,8 +108,15 @@ export async function listSent(viewerId: string, take = 50): Promise<SentItem[]>
     sender: userName(m.sender),
     mine: m.senderId === viewerId,
     recipients: m.recipients
-      .map((r) => ({ name: userName(r.user), readAt: r.readAt?.toISOString() ?? null }))
-      .sort((a, b) => Number(!!a.readAt) - Number(!!b.readAt) || a.name.localeCompare(b.name, "de")),
+      .map((r) => ({
+        name: userName(r.user),
+        readAt: r.readAt?.toISOString() ?? null,
+        ackAt: r.ackAt?.toISOString() ?? null,
+        reply: r.reply,
+        repliedAt: r.repliedAt?.toISOString() ?? null,
+      }))
+      // Antworten zuerst, dann ungelesen, dann Name
+      .sort((a, b) => Number(!!b.reply) - Number(!!a.reply) || Number(!!a.readAt) - Number(!!b.readAt) || a.name.localeCompare(b.name, "de")),
   }));
 }
 
@@ -181,5 +208,35 @@ export async function deleteMessage(actor: { id: string; role: string }, id: str
     });
   });
   publishChange({ scope: "messages", userId: actor.id, userIds: m.recipients.map((r) => r.userId) });
+  return { ok: true };
+}
+
+/** Empfänger tippt "Verstanden" und/oder antwortet kurz – Absender bekommt Push */
+export async function respondToMessage(userId: string, input: z.infer<typeof messageRespondSchema>) {
+  const row = await db.messageRecipient.findUnique({
+    where: { id: input.recipientId },
+    select: { userId: true, ackAt: true, reply: true, message: { select: { id: true, senderId: true, body: true } }, user: { select: userNameSelect } },
+  });
+  if (!row || row.userId !== userId) throw notFound("Nachricht nicht gefunden.");
+  const reply = input.reply === undefined ? undefined : input.reply || null;
+  if (!input.ack && reply === undefined) throw badRequest("Nichts zu speichern.");
+  const now = new Date();
+  await db.messageRecipient.update({
+    where: { id: input.recipientId },
+    data: {
+      ...(input.ack && !row.ackAt ? { ackAt: now } : {}),
+      ...(reply !== undefined ? { reply, repliedAt: reply ? now : null } : {}),
+    },
+  });
+  await db.messageRecipient.updateMany({ where: { id: input.recipientId, readAt: null }, data: { readAt: now } });
+  const senderId = row.message.senderId;
+  publishChange({ scope: "messages", userId, userIds: [userId, ...(senderId ? [senderId] : [])] });
+  if (senderId && senderId !== userId) {
+    const who = userName(row.user);
+    const snippet = row.message.body.length > 60 ? `${row.message.body.slice(0, 60)}…` : row.message.body;
+    const newAck = input.ack && !row.ackAt;
+    if (reply) await sendPush([senderId], "message", { title: `💬 Antwort von ${who}`, body: `${reply}\n↪ „${snippet}“`, url: "/nachrichten", tag: `reply-${row.message.id}-${userId}` });
+    else if (newAck) await sendPush([senderId], "message", { title: `👍 ${who} hat verstanden`, body: `„${snippet}“`, url: "/nachrichten", tag: `ack-${row.message.id}` });
+  }
   return { ok: true };
 }

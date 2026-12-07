@@ -11,7 +11,10 @@ import { deactivation, describeChanges, summaryWith } from "./changes";
 
 export function listSites() {
   return db.site.findMany({
-    include: { manager: { select: { id: true, firstName: true, lastName: true, shortName: true, color: true } } },
+    include: {
+      manager: { select: { id: true, firstName: true, lastName: true, shortName: true, color: true } },
+      files: { select: { id: true, name: true, mime: true, size: true }, orderBy: { createdAt: "asc" } },
+    },
     orderBy: [{ active: "desc" }, { status: "asc" }, { name: "asc" }],
   });
 }
@@ -69,7 +72,7 @@ export async function updateSite(actorId: string, id: string, input: z.infer<typ
     const changes = describeChanges(
       cur,
       data,
-      { name: "Name", address: "Adresse", customer: "Kunde", orderNumber: "Projekt-Nr.", startDate: "Beginn", endDate: "Ende", status: "Status", note: "Notiz", color: "Farbe", managerId: "Meister", active: "Aktiv", adHoc: "Freier Eintrag" },
+      { name: "Name", address: "Adresse", customer: "Kunde", orderNumber: "Projekt-Nr.", startDate: "Beginn", endDate: "Ende", status: "Status", note: "Notiz", contactName: "Ansprechpartner", contactPhone: "Telefon vor Ort", accessNote: "Zugang", color: "Farbe", managerId: "Meister", active: "Aktiv", adHoc: "Freier Eintrag" },
       (key, v) =>
         key === "managerId"
           ? (() => {

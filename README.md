@@ -9,6 +9,7 @@ Next.js 16 · Prisma 7 · SQLite · Tailwind CSS
 - [Reverse Proxy (Nginx Proxy Manager / Nginx)](#reverse-proxy)
 - [Erster Start](#erster-start)
 - [Push-Benachrichtigungen & Nachrichten](#push-benachrichtigungen--nachrichten)
+- [Baustellen-Infos & offline](#baustellen-infos--offline)
 - [Updates](#updates)
 - [Datensicherung](#datensicherung)
 - [Konfiguration (Umgebungsvariablen)](#konfiguration)
@@ -200,6 +201,21 @@ installierten App: Safari → Teilen → „Zum Home-Bildschirm“, dann die App
 Die Schlüssel (VAPID) erzeugt die App beim ersten Gebrauch selbst und speichert sie in der Datenbank – es ist nichts weiter einzurichten.
 Der Server muss die Push-Dienste von Google, Apple, Mozilla und Microsoft über das Internet erreichen können.
 
+**Antworten & Vorlagen:** Empfänger können mit **👍 Verstanden** oder einer kurzen Antwort reagieren – der Absender
+bekommt dafür einen Push und sieht beides unter „Gesendet“. Häufige Texte als **Vorlage** speichern; Platzhalter
+`{datum}` (gewählter Tag), `{heute}`, `{morgen}` werden beim Einfügen ersetzt. In der **Planung** schreibt 💬 an einem
+Fahrzeug dessen Besatzung an, 💬 an einer Baustelle alle, die dort eingeteilt sind.
+
+## Baustellen-Infos & offline
+
+Unter **Stammdaten → Baustellen → Bearbeiten** lassen sich Ansprechpartner vor Ort (mit Telefon zum Antippen),
+Zugang/Schlüssel/Parken sowie **Pläne und Fotos** (PDF, JPG, PNG, WebP, HEIC, je max. 9 MB) hinterlegen. Die Monteure
+sehen das in **Meine Einteilung** bei der jeweiligen Baustelle.
+
+**Meine Einteilung offline:** Die installierte App speichert die zuletzt geladene „Meine Einteilung“ auf dem Handy.
+Ohne Netz (z. B. im Keller) wird dieser Stand mit Hinweis „Keine Verbindung – Stand …“ angezeigt. Alle anderen
+Seiten zeigen immer nur Live-Daten. Beim Abmelden wird die gespeicherte Kopie gelöscht.
+
 ## Updates
 
 Unraid → **Docker** → bei *Mitarbeitereinteilung* auf **apply update** klicken (oder „Check for Updates“).
@@ -214,7 +230,7 @@ Alle Daten liegen in **`/mnt/user/appdata/einteilung`**:
 | Datei/Ordner | Inhalt |
 |---|---|
 | `einteilung.db` (+ `-wal`, `-shm`) | Datenbank |
-| `uploads/` | Firmenlogo |
+| `uploads/` | Firmenlogo, `uploads/sites/` Pläne & Fotos der Baustellen |
 | `backups/` | Exporte aus dem Admin-Bereich |
 
 **Automatisch:** Plugin **Appdata Backup** (Community Applications) installieren und den Ordner einschließen –
@@ -229,6 +245,9 @@ das Plugin stoppt den Container während der Sicherung, dadurch ist die Datenban
 - **Sicherung einspielen** – prüft die Datei (gültig, nicht beschädigt, mindestens ein aktiver Admin,
   nicht aus einer neueren App-Version), sichert vorher den aktuellen Stand (`vor-import-…`) und bringt ältere
   Sicherungen automatisch auf den aktuellen Datenbank-Stand. Danach müssen sich alle neu anmelden.
+
+> Die Sicherung in der App enthält nur die Datenbank. Pläne/Fotos der Baustellen (`uploads/sites/`) werden über
+> **Appdata Backup** bzw. das Kopieren des Ordners mitgesichert.
 
 ---
 

@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import type { NavItem } from "@/lib/navigation";
+import type { AdminMenuItem, NavItem } from "@/lib/navigation";
+import { AdminMenu } from "./header-menus";
 
 function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(href + "/");
@@ -19,11 +20,13 @@ function Badge({ n, className = "" }: { n: number | undefined; className?: strin
   );
 }
 
-export function DesktopNav({ items, badges = {} }: { items: NavItem[]; badges?: Record<string, number> }) {
+export function DesktopNav({ items, badges = {}, adminMenu = [] }: { items: NavItem[]; badges?: Record<string, number>; adminMenu?: AdminMenuItem[] }) {
   const pathname = usePathname();
+  // mehrere Verwaltungs-Bereiche → zusammen unter „Verwaltung ▾“
+  const adminCount = items.filter((i) => i.admin).length;
   return (
     <nav className="hidden shrink-0 items-center gap-0.5 md:flex xl:gap-1" aria-label="Hauptnavigation">
-      {items.filter((i) => !i.desktopIcon).map((item) => (
+      {items.filter((i) => !i.desktopIcon && !(i.admin && adminCount > 1)).map((item) => (
         <Link
           key={item.href}
           href={item.href}
@@ -37,6 +40,7 @@ export function DesktopNav({ items, badges = {} }: { items: NavItem[]; badges?: 
           <Badge n={badges[item.href]} className="ml-1 ring-0" />
         </Link>
       ))}
+      {adminCount > 1 && <AdminMenu items={adminMenu} />}
     </nav>
   );
 }

@@ -7,6 +7,7 @@ import { Field, Input, Select } from "@/components/ui/field";
 import { api } from "@/lib/api-client";
 import { SITE_STATUS_LABELS, SITE_STATUSES, type SiteStatus } from "@/lib/constants";
 import { formatDate, mapsUrl, todayIso } from "@/lib/dates";
+import { SiteFiles, type SiteFileInfo } from "./site-files";
 import { AutoDeleteTag, ColorDot, ColorField, FormActions, ListBox, matches, MessageBar, Row, str, Tag, toggleActive, Toolbar, useSave } from "@/components/masterdata/shared";
 
 type Site = {
@@ -20,6 +21,10 @@ type Site = {
   endDate: string | null;
   status: string;
   note: string | null;
+  contactName?: string | null;
+  contactPhone?: string | null;
+  accessNote?: string | null;
+  files?: SiteFileInfo[];
   color: string;
   managerId: string | null;
   manager?: Manager | null;
@@ -213,6 +218,9 @@ function SiteForm({ site, managers, onDone, onCancel }: { site: Site | null; man
           endDate: str(f, "endDate") || null,
           status: str(f, "status"),
           note: str(f, "note") || null,
+          contactName: str(f, "contactName") || null,
+          contactPhone: str(f, "contactPhone") || null,
+          accessNote: str(f, "accessNote") || null,
           color: manager?.color ?? str(f, "color"),
           managerId: managerId || null,
         };
@@ -281,6 +289,29 @@ function SiteForm({ site, managers, onDone, onCancel }: { site: Site | null; man
       <Field label="Notiz (optional)">
         <textarea name="note" defaultValue={site?.note ?? ""} maxLength={1000} rows={3} className="block w-full rounded-lg border border-line px-3 py-2 text-base" />
       </Field>
+      <fieldset className="space-y-3 rounded-lg border border-line p-3">
+        <legend className="px-1 font-semibold">🔧 Infos für die Monteure (optional)</legend>
+        <p className="text-sm text-muted">Erscheinen in „Meine Einteilung“ bei allen, die auf der Baustelle eingeteilt sind.</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Ansprechpartner vor Ort">
+            <Input name="contactName" defaultValue={site?.contactName ?? ""} maxLength={100} placeholder="z. B. Herr Wagner (Bauleitung)" />
+          </Field>
+          <Field label="Telefon">
+            <Input name="contactPhone" type="tel" defaultValue={site?.contactPhone ?? ""} maxLength={40} placeholder="0171 1234567" />
+          </Field>
+        </div>
+        <Field label="Zugang, Schlüssel, Parken">
+          <textarea
+            name="accessNote"
+            defaultValue={site?.accessNote ?? ""}
+            maxLength={500}
+            rows={2}
+            placeholder="z. B. Schlüsselbox Code 4711, Parken im Hof, Eingang über Rampe"
+            className="block w-full rounded-lg border border-line px-3 py-2 text-base"
+          />
+        </Field>
+        {site ? <SiteFiles siteId={site.id} files={site.files ?? []} /> : <p className="text-sm text-muted">📎 Pläne und Fotos können nach dem ersten Speichern hinzugefügt werden.</p>}
+      </fieldset>
       <FormActions busy={form.busy} onCancel={onCancel} />
     </form>
   );

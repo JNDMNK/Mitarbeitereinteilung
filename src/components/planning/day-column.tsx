@@ -223,6 +223,14 @@ export function DayColumn({ day, idx, today, canEdit, ownEmployeeId, open, poolI
               <WarningList warnings={g.warnings} />
             </div>
             {canEdit && (
+              <MessageLink
+                employeeIds={g.items.flatMap((it) => it.crew.map((e) => e.id))}
+                date={day.date}
+                text={`${g.site.name}, ${formatDayShort(day.date)}: `}
+                title="Nachricht an alle auf dieser Baustelle"
+              />
+            )}
+            {canEdit && (
               <button
                 type="button"
                 onClick={() => open({ kind: "editSite", date: day.date, siteId: g.site.id })}
@@ -276,6 +284,15 @@ export function DayColumn({ day, idx, today, canEdit, ownEmployeeId, open, poolI
                       onClick={() => open({ kind: "vehicle", date: day.date, vehicleId: it.vehicle.id, assignmentId: it.assignment.id })}
                     />
                   </div>
+                  {canEdit && it.crew.length > 0 && (
+                    <MessageLink
+                      employeeIds={it.crew.map((e) => e.id)}
+                      date={day.date}
+                      text={`${it.vehicle.licensePlate} · ${g.site.name}, ${formatDayShort(day.date)}: `}
+                      title="Nachricht an die Besatzung"
+                      small
+                    />
+                  )}
                 </div>
                 {it.due && (
                   <div className="flex flex-wrap gap-1">
@@ -384,6 +401,23 @@ export function DayColumn({ day, idx, today, canEdit, ownEmployeeId, open, poolI
 
       <RoomsBox day={day} idx={idx} canEdit={canEdit} ownEmployeeId={ownEmployeeId} open={open} />
     </section>
+  );
+}
+
+/** 💬 – Nachricht an die gezeigten Mitarbeiter (öffnet "Nachrichten" mit Empfängern und Textanfang) */
+function MessageLink({ employeeIds, date, text, title, small = false }: { employeeIds: string[]; date: string; text: string; title: string; small?: boolean }) {
+  const ids = [...new Set(employeeIds)];
+  if (ids.length === 0) return null;
+  const href = `/nachrichten?${new URLSearchParams({ mitarbeiter: ids.join(","), datum: date, text })}`;
+  return (
+    <a
+      href={href}
+      title={`${title} (${ids.length})`}
+      aria-label={title}
+      className={`flex shrink-0 items-center justify-center rounded-lg border border-line font-semibold hover:bg-slate-50 ${small ? "min-h-8 min-w-8 text-sm" : "min-h-9 px-2 text-sm"}`}
+    >
+      💬
+    </a>
   );
 }
 

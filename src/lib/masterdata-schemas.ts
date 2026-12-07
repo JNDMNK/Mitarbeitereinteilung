@@ -142,6 +142,10 @@ const siteBase = z.object({
   endDate: optionalDate,
   status: z.enum(SITE_STATUSES).default("PLANNED"),
   note: optionalText(1000),
+  /** Infos für Monteure */
+  contactName: optionalText(100),
+  contactPhone: optionalText(40),
+  accessNote: optionalText(500),
   color,
   /** zuständiger Meister (leer = keiner); dessen Farbe wird übernommen */
   managerId: id.nullish().transform((v) => v ?? null).optional(),

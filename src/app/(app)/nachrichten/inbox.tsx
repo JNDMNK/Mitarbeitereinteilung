@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { api } from "@/lib/api-client";
 import type { InboxItem } from "@/server/services/messages";
 
@@ -14,7 +15,7 @@ export function when(iso: string): string {
 }
 
 /** Posteingang: beim Öffnen als gelesen markieren, "neu" bleibt bis zum nächsten Besuch sichtbar */
-export function Inbox({ items }: { items: InboxItem[] }) {
+export function Inbox({ items, canRespond = true }: { items: InboxItem[]; canRespond?: boolean }) {
   // beim ersten Anzeigen ungelesene merken (Hervorhebung bleibt, auch wenn der Server sie schon als gelesen führt)
   const [fresh, setFresh] = useState<Set<string>>(() => new Set(items.filter((i) => !i.readAt).map((i) => i.id)));
   const unreadIds = items.filter((i) => !i.readAt).map((i) => i.id);
@@ -57,9 +58,84 @@ export function Inbox({ items }: { items: InboxItem[] }) {
               <span className="ml-auto text-xs text-muted">{when(m.createdAt)}</span>
             </div>
             <p className="mt-1 text-base break-words whitespace-pre-line">{m.body}</p>
+            {canRespond && <Respond item={m} />}
           </li>
         );
       })}
     </ul>
+  );
+}
+
+/** "👍 Verstanden" und kurze Antwort */
+function Respond({ item }: { item: InboxItem }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState(item.reply ?? "");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  async function send(body: { ack?: boolean; reply?: string | null }) {
+    setBusy(true);
+    setErr(null);
+    try {
+      await api("/api/messages/respond", { method: "POST", body: { recipientId: item.id, ...body } });
+      setOpen(false);
+      router.refresh();
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mt-2 space-y-2">
+      {item.reply && !open && (
+        <p className="rounded-lg bg-white px-3 py-1.5 text-sm ring-1 ring-line">
+          <span className="font-semibold">Deine Antwort:</span> {item.reply}
+        </p>
+      )}
+      {!open ? (
+        <div className="flex flex-wrap gap-2">
+          {item.ackAt ? (
+            <span className="flex min-h-10 items-center rounded-lg bg-green-100 px-3 text-sm font-semibold text-green-900">👍 Verstanden</span>
+          ) : (
+            <button type="button" disabled={busy} onClick={() => send({ ack: true })} className="min-h-10 rounded-lg border border-line bg-white px-3 text-sm font-semibold hover:bg-slate-50">
+              👍 Verstanden
+            </button>
+          )}
+          <button type="button" onClick={() => setOpen(true)} className="min-h-10 rounded-lg border border-line bg-white px-3 text-sm font-semibold hover:bg-slate-50">
+            💬 {item.reply ? "Antwort ändern" : "Antworten"}
+          </button>
+        </div>
+      ) : (
+        <form
+          className="space-y-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void send({ reply: text.trim() || null });
+          }}
+        >
+          <textarea
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            maxLength={300}
+            rows={2}
+            autoFocus
+            placeholder="z. B. Komme 10 Minuten später."
+            className="block w-full rounded-lg border border-line bg-white px-3 py-2 text-base"
+          />
+          <div className="flex flex-wrap gap-2">
+            <button type="submit" disabled={busy} className="min-h-10 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">
+              Antwort senden
+            </button>
+            <button type="button" onClick={() => setOpen(false)} className="min-h-10 rounded-lg px-3 text-sm font-semibold hover:bg-slate-100">
+              Abbrechen
+            </button>
+          </div>
+        </form>
+      )}
+      {err && <p className="text-sm font-semibold text-red-800">{err}</p>}
+    </div>
   );
 }

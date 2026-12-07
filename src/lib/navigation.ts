@@ -9,6 +9,8 @@ export type NavItem = {
   desktopOnly?: boolean;
   /** am Computer als Symbol rechts oben statt als Menütext */
   desktopIcon?: boolean;
+  /** am Computer im Menü „Verwaltung ▾“ statt als eigener Menüpunkt */
+  admin?: boolean;
   /** zusätzlich zur Rolle: Freigabe am Benutzer nötig */
   feature?: "distributions" | "manager";
 };
@@ -21,7 +23,21 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/bauzeiten", label: "Bauzeiten", short: "Bauzeit", permission: "masterdata.edit", icon: "📊" },
   { href: "/verteilerbau", label: "Verteilerbau", short: "Verteiler", permission: "planning.view", icon: "⚡", feature: "distributions" },
   { href: "/abwesenheiten", label: "Abwesenheiten", short: "Abwesend", permission: "absences.view", icon: "🏖️" },
-  { href: "/stammdaten", label: "Stammdaten", short: "Daten", permission: "masterdata.edit", icon: "🗂️" },
-  { href: "/protokoll", label: "Protokoll", short: "Protokoll", permission: "audit.view", icon: "📜", desktopOnly: true },
-  { href: "/einstellungen", label: "Einstellungen", short: "Admin", permission: "admin.settings", icon: "🛠️" },
+  { href: "/stammdaten", label: "Stammdaten", short: "Daten", permission: "masterdata.edit", icon: "🗂️", admin: true },
+  { href: "/protokoll", label: "Protokoll", short: "Protokoll", permission: "audit.view", icon: "📜", desktopOnly: true, admin: true },
+  { href: "/einstellungen", label: "Einstellungen", short: "Admin", permission: "admin.settings", icon: "🛠️", admin: true },
+];
+
+export type AdminMenuItem = { href: string; label: string; icon: string; permission: Permission; sub?: boolean };
+
+/** Inhalt von „Verwaltung ▾“ (Computer) */
+export const ADMIN_MENU: AdminMenuItem[] = [
+  { href: "/stammdaten", label: "Stammdaten", icon: "🗂️", permission: "masterdata.edit" },
+  { href: "/stammdaten/mitarbeiter", label: "Mitarbeiter", icon: "👥", permission: "masterdata.edit", sub: true },
+  { href: "/stammdaten/baustellen", label: "Baustellen", icon: "🏗️", permission: "masterdata.edit", sub: true },
+  { href: "/stammdaten/fahrzeuge", label: "Fahrzeuge", icon: "🚐", permission: "masterdata.edit", sub: true },
+  { href: "/stammdaten/benutzer", label: "Benutzer", icon: "🔑", permission: "admin.users", sub: true },
+  { href: "/protokoll", label: "Protokoll", icon: "📜", permission: "audit.view" },
+  { href: "/einstellungen", label: "Einstellungen", icon: "🛠️", permission: "admin.settings" },
+  { href: "/einstellungen/system", label: "System-Status", icon: "🩺", permission: "admin.settings", sub: true },
 ];

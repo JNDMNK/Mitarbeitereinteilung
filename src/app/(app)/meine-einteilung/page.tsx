@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LiveRefresh } from "@/components/live/live-refresh";
+import { OfflineStamp } from "@/components/offline-stamp";
 import { PageHeader, Placeholder } from "@/components/page-header";
 import { QualificationBadge } from "@/components/qualification-badge";
 import { holidayName } from "@/lib/holidays";
@@ -32,6 +33,7 @@ export default async function MyAssignmentsPage() {
   }
   const today = todayIso();
   const days = await getMyAssignments(user.employeeId, today, 7);
+  const renderedAt = new Date();
   const [first, ...rest] = days;
 
   return (
@@ -54,6 +56,7 @@ export default async function MyAssignmentsPage() {
         </div>
       </div>
 
+      <OfflineStamp renderedAt={renderedAt} />
       <DayCard day={first} today={today} big />
       {rest.length > 0 && <h2 className="pt-2 text-lg font-bold">Die nächsten Tage</h2>}
       {rest.map((d) => (
@@ -146,6 +149,43 @@ function DayCard({ day, today, big = false }: { day: MyDay; today: string; big?:
                     )}
                     {s.assignmentNote && <p className="mt-1 text-sm font-semibold">Hinweis: {s.assignmentNote}</p>}
                     {s.note && <p className="mt-1 text-sm text-muted italic">{s.note}</p>}
+                    {(s.contactName || s.contactPhone || s.accessNote || s.files.length > 0) && (
+                      <div className="mt-2 space-y-1.5 rounded-lg bg-slate-50 p-2 text-sm ring-1 ring-line">
+                        {(s.contactName || s.contactPhone) && (
+                          <p className="flex flex-wrap items-center gap-2">
+                            <span>
+                              👤 <span className="font-semibold">{s.contactName || "Ansprechpartner"}</span>
+                            </span>
+                            {s.contactPhone && (
+                              <a href={`tel:${s.contactPhone.replace(/[^\d+]/g, "")}`} className="ml-auto flex min-h-11 items-center rounded-lg bg-white px-3 font-bold text-brand-700 ring-1 ring-line hover:bg-brand-50">
+                                📞 {s.contactPhone}
+                              </a>
+                            )}
+                          </p>
+                        )}
+                        {s.accessNote && (
+                          <p className="break-words whitespace-pre-line">
+                            🔑 <span className="font-semibold">Zugang:</span> {s.accessNote}
+                          </p>
+                        )}
+                        {s.files.length > 0 && (
+                          <ul className="flex flex-wrap gap-1.5">
+                            {s.files.map((f) => (
+                              <li key={f.id} className="min-w-0">
+                                <a
+                                  href={`/api/site-files/${f.id}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="flex min-h-11 max-w-full items-center gap-1 truncate rounded-lg bg-white px-3 font-semibold text-brand-700 ring-1 ring-line hover:bg-brand-50"
+                                >
+                                  {f.mime === "application/pdf" ? "📄" : "🖼️"} <span className="truncate">{f.name}</span>
+                                </a>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    )}
                   </li>
                 ))}
               </ol>

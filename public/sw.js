@@ -1,10 +1,14 @@
 /* Service Worker der Mitarbeitereinteilung.
- * Bewusst zurückhaltend: Seiten und API-Daten werden NIE zwischengespeichert,
- * damit nie eine veraltete Einteilung angezeigt wird. Gecacht werden nur
- * unveränderliche Build-Dateien (/_next/static) und Icons; ohne Netz erscheint
- * eine Offline-Seite. Außerdem: Push-Benachrichtigungen anzeigen. */
-const VERSION = "v2";
+ * Bewusst zurückhaltend: Seiten und API-Daten kommen immer aus dem Netz.
+ * Einzige Ausnahme: „Meine Einteilung“ wird nach jedem erfolgreichen Laden
+ * gespeichert und ist ohne Netz mit Hinweis „Stand: …“ weiter lesbar.
+ * Gecacht werden sonst nur unveränderliche Build-Dateien (/_next/static) und
+ * Icons; ohne Netz erscheint eine Offline-Seite. Außerdem: Push-Benachrichtigungen. */
+const VERSION = "v3";
 const STATIC_CACHE = `einteilung-static-${VERSION}`;
+/* nicht versioniert: soll ein App-Update überstehen; wird beim Abmelden gelöscht */
+const MINE_CACHE = "einteilung-mine";
+const MINE_URL = "/meine-einteilung";
 const OFFLINE_URL = "/offline.html";
 
 self.addEventListener("install", (event) => {
@@ -20,7 +24,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== STATIC_CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== STATIC_CACHE && k !== MINE_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -31,9 +35,27 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Seitenaufrufe: immer Netz, ohne Netz die Offline-Seite
+  // Seitenaufrufe: immer Netz, ohne Netz die gespeicherte „Meine Einteilung“ bzw. die Offline-Seite
   if (req.mode === "navigate") {
-    event.respondWith(fetch(req).catch(() => caches.match(OFFLINE_URL)));
+    const mine = url.pathname === MINE_URL;
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          // nur echte, erfolgreiche Antworten speichern (keine Umleitung zur Anmeldung)
+          if (mine && res.ok && !res.redirected && res.type === "basic") {
+            const copy = res.clone();
+            event.waitUntil(caches.open(MINE_CACHE).then((c) => c.put(MINE_URL, copy)));
+          }
+          return res;
+        })
+        .catch(async () => {
+          if (mine || url.pathname === "/") {
+            const hit = await caches.open(MINE_CACHE).then((c) => c.match(MINE_URL, { ignoreVary: true, ignoreSearch: true }));
+            if (hit) return markOffline(hit);
+          }
+          return caches.match(OFFLINE_URL);
+        }),
+    );
     return;
   }
 
@@ -51,6 +73,15 @@ self.addEventListener("fetch", (event) => {
   }
   // alles andere (API, Daten): normal über das Netz
 });
+
+/** gespeicherte Seite: Offline-Hinweis per Stil einblenden (kein Skript nötig, CSP erlaubt Inline-Stile) */
+async function markOffline(res) {
+  const html = await res.text();
+  const style = "<style>[data-offline-banner]{display:block!important}</style>";
+  const headers = new Headers(res.headers);
+  headers.delete("content-length");
+  return new Response(html.replace("</head>", `${style}</head>`), { status: 200, headers });
+}
 
 // Push-Benachrichtigung anzeigen
 self.addEventListener("push", (event) => {

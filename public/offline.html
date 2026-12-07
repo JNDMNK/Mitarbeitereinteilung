@@ -20,6 +20,11 @@
       <h1>Keine Verbindung</h1>
       <p>Die Einteilung braucht eine Internetverbindung, damit immer der aktuelle Stand angezeigt wird.</p>
       <a href="/">Erneut versuchen</a>
+      <a id="mine" href="/meine-einteilung" style="display:none;background:#fff;color:#a50d26;border:2px solid #a50d26">📋 Meine Einteilung (gespeichert)</a>
     </main>
+    <script>
+      // gespeicherte „Meine Einteilung“ anbieten, falls vorhanden
+      if ("caches" in self) caches.open("einteilung-mine").then((c) => c.match("/meine-einteilung", { ignoreVary: true })).then((r) => { if (r) document.getElementById("mine").style.display = "inline-block"; }).catch(() => {});
+    </script>
   </body>
 </html>

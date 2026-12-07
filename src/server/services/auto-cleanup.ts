@@ -1,4 +1,5 @@
 import "server-only";
+import { sweepOrphanSiteFiles } from "./site-files";
 import { berlinDayStart, formatDate, todayIso } from "@/lib/dates";
 import { audit } from "../audit";
 import { db } from "../db";
@@ -95,6 +96,9 @@ export async function runAutoCleanup(now = new Date()): Promise<CleanupResult> {
     const cutoffDate = new Date(now);
     cutoffDate.setFullYear(cutoffDate.getFullYear() - clampYears(s.planningRetentionYears));
     await db.message.deleteMany({ where: { createdAt: { lt: cutoffDate } } });
+  });
+  await step("Verwaiste Baustellen-Dateien", async () => {
+    await sweepOrphanSiteFiles(now.getTime());
   });
   return result;
 }
