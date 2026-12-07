@@ -28,7 +28,29 @@ export async function trackJob(name: JobName, fn: () => Promise<string | void>):
     states.set(name, { ...s, lastRun: Date.now(), lastOk: true, lastError: null, lastInfo: info || null, nextRun: s.intervalMs ? Date.now() + s.intervalMs : null });
   } catch (err) {
     states.set(name, { ...s, lastRun: Date.now(), lastOk: false, lastError: (err as Error).message, nextRun: s.intervalMs ? Date.now() + s.intervalMs : null });
+    void notifyAdmins(name, (err as Error).message);
     throw err;
+  }
+}
+
+const lastAlert = new Map<JobName, number>();
+
+/** Admins per Push informieren (höchstens alle 6 Stunden je Aufgabe) */
+async function notifyAdmins(name: JobName, message: string) {
+  const last = lastAlert.get(name) ?? 0;
+  if (Date.now() - last < 6 * 60 * 60 * 1000) return;
+  lastAlert.set(name, Date.now());
+  try {
+    const [{ db }, { sendPush }] = await Promise.all([import("../db"), import("../push/push")]);
+    const admins = await db.user.findMany({ where: { role: "ADMIN", active: true }, select: { id: true } });
+    await sendPush(
+      admins.map((a) => a.id),
+      "system",
+      { title: `⚠️ ${JOB_LABELS[name]} fehlgeschlagen`, body: message.slice(0, 300), url: "/einstellungen/system", tag: `system-${name}` },
+      { urgent: true },
+    );
+  } catch (err) {
+    console.error("[push] Admin-Hinweis fehlgeschlagen:", err);
   }
 }
 

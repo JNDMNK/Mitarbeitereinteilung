@@ -9,33 +9,68 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(href + "/");
 }
 
-export function DesktopNav({ items }: { items: NavItem[] }) {
+/** kleine Zahl am Menüpunkt (z. B. ungelesene Nachrichten) */
+function Badge({ n, className = "" }: { n: number | undefined; className?: string }) {
+  if (!n) return null;
+  return (
+    <span className={`inline-flex min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] leading-5 font-bold text-white ring-2 ring-white ${className}`} aria-label={`${n} ungelesen`}>
+      {n > 99 ? "99+" : n}
+    </span>
+  );
+}
+
+export function DesktopNav({ items, badges = {} }: { items: NavItem[]; badges?: Record<string, number> }) {
   const pathname = usePathname();
   return (
     <nav className="hidden shrink-0 items-center gap-0.5 md:flex xl:gap-1" aria-label="Hauptnavigation">
-      {items.map((item) => (
+      {items.filter((i) => !i.desktopIcon).map((item) => (
         <Link
           key={item.href}
           href={item.href}
           aria-current={isActive(pathname, item.href) ? "page" : undefined}
-          className={`rounded-lg px-2 py-2 text-[15px] font-semibold whitespace-nowrap xl:px-3 xl:text-base ${
+          className={`rounded-lg px-1.5 py-2 text-[15px] lg:px-2 font-semibold whitespace-nowrap xl:px-3 xl:text-base ${
             isActive(pathname, item.href) ? "bg-white/20 text-white" : "text-white/85 hover:bg-white/10 hover:text-white"
           }`}
         >
           <span className="lg:hidden">{item.short}</span>
           <span className="hidden lg:inline">{item.label}</span>
+          <Badge n={badges[item.href]} className="ml-1 ring-0" />
         </Link>
       ))}
     </nav>
   );
 }
 
+/** Symbol-Links rechts oben (Computer), z. B. Nachrichten mit Zähler */
+export function DesktopIconLinks({ items, badges = {} }: { items: NavItem[]; badges?: Record<string, number> }) {
+  const pathname = usePathname();
+  return (
+    <>
+      {items
+        .filter((i) => i.desktopIcon)
+        .map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            title={item.label}
+            aria-label={item.label}
+            aria-current={isActive(pathname, item.href) ? "page" : undefined}
+            className={`relative hidden min-h-11 min-w-11 items-center justify-center rounded-lg text-xl md:flex ${isActive(pathname, item.href) ? "bg-white/20" : "hover:bg-white/10"}`}
+          >
+            <span aria-hidden>{item.icon}</span>
+            <Badge n={badges[item.href]} className="absolute top-0.5 right-0 ring-brand-700" />
+          </Link>
+        ))}
+    </>
+  );
+}
+
 /** Reihenfolge, in der Bereiche einen festen Platz unten bekommen (der Rest landet unter „Mehr“) */
-const MOBILE_PRIORITY = ["/meine-einteilung", "/meine-baustellen", "/planung", "/abwesenheiten", "/stammdaten", "/verteilerbau", "/bauzeiten", "/einstellungen", "/konto"];
+const MOBILE_PRIORITY = ["/meine-einteilung", "/meine-baustellen", "/planung", "/nachrichten", "/abwesenheiten", "/stammdaten", "/verteilerbau", "/bauzeiten", "/einstellungen", "/konto"];
 const MAX_TABS = 5;
 
 /** Untere Tab-Leiste auf dem Smartphone: höchstens 5 große Tabs, weitere Bereiche unter „Mehr“ */
-export function MobileNav({ items }: { items: NavItem[] }) {
+export function MobileNav({ items, badges = {} }: { items: NavItem[]; badges?: Record<string, number> }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const all = [...items.filter((i) => !i.desktopOnly), { href: "/konto", label: "Konto", short: "Konto", icon: "⚙️", permission: "planning.view" as const }];
@@ -56,10 +91,12 @@ export function MobileNav({ items }: { items: NavItem[] }) {
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
 
-  const tab = (active: boolean, icon: string, label: string) => (
+  const moreBadge = more.reduce((n, i) => n + (badges[i.href] ?? 0), 0);
+  const tab = (active: boolean, icon: string, label: string, badge?: number) => (
     <>
-      <span className={`rounded-full px-4 py-0.5 text-xl leading-tight ${active ? "bg-brand-50" : ""}`} aria-hidden>
+      <span className={`relative rounded-full px-4 py-0.5 text-xl leading-tight ${active ? "bg-brand-50" : ""}`} aria-hidden>
         {icon}
+        <Badge n={badge} className="absolute -top-1 right-0" />
       </span>
       <span className="max-w-full truncate px-0.5">{label}</span>
     </>
@@ -88,8 +125,9 @@ export function MobileNav({ items }: { items: NavItem[] }) {
                         active ? "border-brand-600 bg-brand-50 text-brand-800" : "border-line bg-slate-50 active:bg-slate-100"
                       }`}
                     >
-                      <span className="text-2xl" aria-hidden>
+                      <span className="relative text-2xl" aria-hidden>
                         {item.icon}
+                        <Badge n={badges[item.href]} className="absolute -top-1 -right-4" />
                       </span>
                       {item.label}
                     </Link>
@@ -110,7 +148,7 @@ export function MobileNav({ items }: { items: NavItem[] }) {
             return (
               <li key={item.href}>
                 <Link href={item.href} onClick={() => setOpen(false)} aria-current={active ? "page" : undefined} className={tabClass(active)}>
-                  {tab(active, item.icon, item.short)}
+                  {tab(active, item.icon, item.short, badges[item.href])}
                 </Link>
               </li>
             );
@@ -118,7 +156,7 @@ export function MobileNav({ items }: { items: NavItem[] }) {
           {more.length > 0 && (
             <li>
               <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className={tabClass(open || moreActive)}>
-                {tab(open || moreActive, open ? "✕" : "☰", "Mehr")}
+                {tab(open || moreActive, open ? "✕" : "☰", "Mehr", open ? 0 : moreBadge)}
               </button>
             </li>
           )}

@@ -141,3 +141,9 @@ export function berlinDayStart(iso: string): Date {
   const offsetMs = asBerlin.getTime() - asUtc.getTime();
   return new Date(utcMidnight.getTime() - offsetMs);
 }
+
+/** aktuelle Stunde in Deutschland */
+export function berlinHour(now = new Date()): number {
+  const part = new Intl.DateTimeFormat("de-DE", { hour: "numeric", hourCycle: "h23", timeZone: "Europe/Berlin" }).formatToParts(now).find((p) => p.type === "hour");
+  return Number(part?.value ?? 0);
+}

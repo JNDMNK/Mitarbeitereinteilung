@@ -45,6 +45,8 @@ export async function GET(req: Request) {
       };
 
       const onChange = (e: ChangeEvent) => {
+        // gezielte Meldungen (z. B. Nachrichten) nur an Empfänger, Absender und Einteiler
+        if (e.userIds && e.userId !== session.user.id && !e.userIds.includes(session.user.id) && !can(session.user.role, "masterdata.edit")) return;
         const payload = { scope: e.scope, dates: e.dates ?? [], self: e.userId === session.user.id, at: e.at };
         send(`event: change\ndata: ${JSON.stringify(payload)}\n\n`);
       };

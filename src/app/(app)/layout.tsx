@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Brand } from "@/components/brand";
-import { DesktopNav, MobileNav } from "@/components/app-nav";
+import { DesktopIconLinks, DesktopNav, MobileNav } from "@/components/app-nav";
 import { LogoutButton } from "@/components/logout-button";
 import { MainContainer } from "@/components/main-container";
 import { NAV_ITEMS } from "@/lib/navigation";
@@ -10,6 +10,8 @@ import { can, ROLE_LABELS } from "@/lib/roles";
 import { db } from "@/server/db";
 import { requirePageSession } from "@/server/page-auth";
 import { logoUrl } from "@/server/services/settings";
+import { unreadCount } from "@/server/services/messages";
+import { LiveRefresh } from "@/components/live/live-refresh";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const session = await requirePageSession();
@@ -24,7 +26,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       // nur für Meister (verknüpfter Mitarbeiter mit Ausbildungsstand Meister)
       (i.feature !== "manager" || user.employee?.qualification === "MEISTER"),
   );
-  const settings = await db.appSettings.findUnique({ where: { id: 1 }, select: { companyName: true, logoFile: true } });
+  const [settings, unread] = await Promise.all([
+    db.appSettings.findUnique({ where: { id: 1 }, select: { companyName: true, logoFile: true } }),
+    unreadCount(user.id),
+  ]);
+  const badges = { "/nachrichten": unread };
   const displayName = user.employee ? `${user.employee.firstName} ${user.employee.lastName}` : user.username;
 
   return (
@@ -35,8 +41,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <Link href="/" className="min-w-0 md:shrink-0 2xl:shrink">
             <Brand companyName={settings?.companyName ?? "Einteilung"} logoUrl={logoUrl(settings?.logoFile ?? null)} />
           </Link>
-          <DesktopNav items={items} />
+          <DesktopNav items={items} badges={badges} />
           <div className="ml-auto flex shrink-0 items-center gap-2">
+            <DesktopIconLinks items={items} badges={badges} />
             <Link href="/konto" className="hidden rounded-lg px-3 py-2 text-right leading-tight hover:bg-white/10 xl:block">
               <span className="block font-semibold">{displayName}</span>
               <span className="block text-xs text-white/80">{ROLE_LABELS[user.role]}</span>
@@ -52,7 +59,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
       </header>
       <MainContainer>{children}</MainContainer>
-      <MobileNav items={items} />
+      <MobileNav items={items} badges={badges} />
+      {/* neue Nachrichten: Zähler im Menü aktualisieren */}
+      <LiveRefresh scopes={["messages"]} fallbackMs={300_000} />
     </div>
   );
 }

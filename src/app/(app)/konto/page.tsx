@@ -8,12 +8,25 @@ import { requirePageSession } from "@/server/page-auth";
 import { PreferencesForm } from "./preferences-form";
 import { IcalPanel } from "./ical-panel";
 import { getIcalToken, icalUrl } from "@/server/services/ical";
+import { canSeeDistributions } from "@/lib/distributions";
+import { parsePushTypes, type PushType } from "@/lib/push-types";
+import { db } from "@/server/db";
+import { PushPanel } from "./push-panel";
 
 export const metadata: Metadata = { title: "Mein Konto" };
 
 export default async function AccountPage() {
   const { user } = await requirePageSession();
-  const token = user.employeeId ? await getIcalToken(user.id) : null;
+  const [token, settings, devices, me] = await Promise.all([
+    user.employeeId ? getIcalToken(user.id) : null,
+    db.appSettings.findUnique({ where: { id: 1 }, select: { pushEnabled: true, pushTypes: true } }),
+    db.pushSubscription.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, select: { id: true, endpoint: true, device: true, createdAt: true, lastOkAt: true } }),
+    db.user.findUnique({ where: { id: user.id }, select: { pushMuted: true } }),
+  ]);
+  // nur Arten, die für diesen Benutzer überhaupt in Frage kommen
+  const relevant = (t: PushType) =>
+    t === "message" || (t === "system" ? user.role === "ADMIN" : t === "distribution" ? canSeeDistributions(user) : !!user.employeeId);
+  const pushTypes = parsePushTypes(settings?.pushTypes).filter(relevant);
   return (
     <>
       <PageHeader title="Mein Konto" />
@@ -45,6 +58,15 @@ export default async function AccountPage() {
         <section className="rounded-xl bg-white p-5 shadow-sm ring-1 ring-line">
           <h2 className="mb-3 text-lg font-bold">Passwort ändern</h2>
           <ChangePasswordForm />
+        </section>
+        <section id="benachrichtigungen" className="scroll-mt-20 rounded-xl bg-white p-5 shadow-sm ring-1 ring-line lg:col-span-2">
+          <h2 className="mb-3 text-lg font-bold">🔔 Benachrichtigungen</h2>
+          <PushPanel
+            enabled={!!settings?.pushEnabled}
+            types={pushTypes}
+            muted={parsePushTypes(me?.pushMuted)}
+            devices={devices.map((d) => ({ ...d, createdAt: d.createdAt.toISOString(), lastOkAt: d.lastOkAt?.toISOString() ?? null }))}
+          />
         </section>
         {user.employeeId && (
           <section id="kalender" className="scroll-mt-20 rounded-xl bg-white p-5 shadow-sm ring-1 ring-line lg:col-span-2">

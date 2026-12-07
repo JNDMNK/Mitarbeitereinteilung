@@ -8,6 +8,8 @@ import { audit } from "./audit";
 import { ensureDefaultDepartment, seedBase, seedDemo } from "./seed-data";
 import { autoBackupIfDue } from "./services/backup";
 import { scheduleJob, trackJob } from "./system/jobs";
+import { startAssignmentWatch } from "./push/assignment-watch";
+import { startDailyPush } from "./push/daily";
 
 /**
  * Wird beim Serverstart ausgeführt (instrumentation.ts):
@@ -74,6 +76,10 @@ export async function bootstrap() {
       const n = await purgeExpiredSessions();
       return typeof n === "number" ? `${n} abgelaufene Sitzung(en) entfernt` : undefined;
     });
+  // Push: Einteilungsänderungen sammeln und melden, tägliche Meldungen
+  startAssignmentWatch();
+  startDailyPush();
+
   scheduleJob("sessions", 0, SIX_H);
   await runPurge().catch(() => {});
   setInterval(() => void runPurge().catch(() => {}), SIX_H).unref();

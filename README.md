@@ -8,6 +8,7 @@ Next.js 16 · Prisma 7 · SQLite · Tailwind CSS
 - [Installation auf Unraid](#installation-auf-unraid)
 - [Reverse Proxy (Nginx Proxy Manager / Nginx)](#reverse-proxy)
 - [Erster Start](#erster-start)
+- [Push-Benachrichtigungen & Nachrichten](#push-benachrichtigungen--nachrichten)
 - [Updates](#updates)
 - [Datensicherung](#datensicherung)
 - [Konfiguration (Umgebungsvariablen)](#konfiguration)
@@ -181,6 +182,23 @@ Die Anzeige überspringt Wochenende und Feiertage, aktualisiert sich live, rück
 passt die Schriftgröße automatisch so an, dass alle Tage ohne Scrollen auf den Bildschirm passen.
 Der Anzeige-Login kann nichts einteilen oder bearbeiten und sieht keine anderen Seiten.
 Tipp: Chrome/Edge im Kiosk-Modus starten (`--kiosk https://einteilung.example.de/anzeige?tage=5`).
+
+## Push-Benachrichtigungen & Nachrichten
+
+**Nachrichten:** Einteiler und Admins schreiben unter **💬 Nachrichten** an einzelne Mitarbeiter, ganze Abteilungen,
+alle oder „alle, die an Tag X eingeteilt sind“ (optional „❗ Wichtig“). Empfänger sehen die Nachricht im Posteingang
+(Zähler im Menü), der Absender sieht, wer sie gelesen hat. Empfänger brauchen einen eigenen Login.
+
+**Push aufs Handy:**
+
+1. Admin: **Einstellungen → Push-Benachrichtigungen** – festlegen, welche Arten genutzt werden
+   (Nachrichten, Einteilung geändert, Abwesenheit, Tagesvorschau mit Uhrzeit, Verteiler-Fixtermine, Systemfehler).
+2. Jeder Benutzer: **Konto → Benachrichtigungen → „Auf diesem Gerät aktivieren“** und ggf. einzelne Arten abwählen.
+
+Voraussetzungen: Zugriff über **https** (Reverse Proxy, `APP_URL=https://…`). Auf dem **iPhone** (ab iOS 16.4) geht Push nur in der
+installierten App: Safari → Teilen → „Zum Home-Bildschirm“, dann die App öffnen und aktivieren. Android/PC: Chrome, Edge oder Firefox.
+Die Schlüssel (VAPID) erzeugt die App beim ersten Gebrauch selbst und speichert sie in der Datenbank – es ist nichts weiter einzurichten.
+Der Server muss die Push-Dienste von Google, Apple, Mozilla und Microsoft über das Internet erreichen können.
 
 ## Updates
 

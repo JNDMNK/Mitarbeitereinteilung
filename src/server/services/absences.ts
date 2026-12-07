@@ -1,9 +1,10 @@
 import "server-only";
 import type { z } from "zod";
-import { diffDays, formatDate, formatRange } from "@/lib/dates";
+import { diffDays, formatDate, formatRange, todayIso } from "@/lib/dates";
 import type { absenceBulkSchema, absenceCreateSchema, absenceUpdateSchema } from "@/lib/masterdata-schemas";
 import { audit } from "../audit";
 import { publishChange } from "../events";
+import { sendPush, usersOfEmployees } from "../push/push";
 import { db, type DbOrTx, type Tx } from "../db";
 import { badRequest, conflict, notFound } from "../errors";
 
@@ -92,8 +93,18 @@ function warningFor(days: string[]): string[] {
   return [`Achtung: Der Mitarbeiter ist an ${days.length} Tag(en) bereits eingeteilt (${list}). Bitte die Einteilung prüfen.`];
 }
 
+/** Betroffene Mitarbeiter per Push informieren (nicht bei eigenen Einträgen und vergangenen Zeiträumen) */
+function notifyAbsence(actorId: string, employeeIds: string[], endDate: string, text: string) {
+  if (endDate < todayIso()) return;
+  void usersOfEmployees(employeeIds).then((map) => {
+    const ids = [...map.values()].filter((u) => u !== actorId);
+    if (ids.length) return sendPush(ids, "absence", { title: "🏖️ Abwesenheit", body: text, url: "/meine-einteilung", tag: "absence" });
+  });
+}
+
 export async function createAbsence(actorId: string, input: z.infer<typeof absenceCreateSchema>) {
   assertLength(input.startDate, input.endDate);
+  let notifyText = "";
   const result = await db.$transaction(async (tx) => {
     const emp = await tx.employee.findUnique({ where: { id: input.employeeId } });
     if (!emp || !emp.active) throw badRequest("Bitte einen aktiven Mitarbeiter wählen.");
@@ -111,6 +122,7 @@ export async function createAbsence(actorId: string, input: z.infer<typeof absen
       date: input.startDate,
       summary: `${type.name} für ${emp.firstName} ${emp.lastName} ${formatRange(input.startDate, input.endDate)} eingetragen${withVehicle ? " (mit Fahrzeug)" : ""}`,
     });
+    notifyText = `Für dich eingetragen: ${type.name} ${formatRange(input.startDate, input.endDate)}`;
     return {
       absence: a,
       warnings: [
@@ -120,6 +132,7 @@ export async function createAbsence(actorId: string, input: z.infer<typeof absen
     };
   });
   publishChange({ scope: "absences", userId: actorId });
+  notifyAbsence(actorId, [input.employeeId], input.endDate, notifyText);
   return result;
 }
 
@@ -133,6 +146,7 @@ export async function createAbsencesBulk(actorId: string, input: z.infer<typeof 
   const result = await db.$transaction(async (tx) => {
     const type = await assertType(tx, input.typeId);
     const created: string[] = [];
+    const createdIds: string[] = [];
     const skipped: string[] = [];
     const warnings: string[] = [];
     for (const id of ids) {
@@ -161,13 +175,15 @@ export async function createAbsencesBulk(actorId: string, input: z.infer<typeof 
         summary: `${type.name} für ${name} ${formatRange(input.startDate, input.endDate)} eingetragen (Sammeleintrag)`,
       });
       created.push(name);
+      createdIds.push(emp.id);
       const days = await assignedDays(tx, emp.id, input.startDate, input.endDate);
       if (days.length) warnings.push(`${name} ist an ${days.length} Tag(en) bereits eingeteilt (${days.slice(0, 5).map(formatDate).join(", ")}${days.length > 5 ? " …" : ""}).`);
     }
     if (created.length === 0) throw badRequest(`Keine Abwesenheit eingetragen: ${skipped.join("; ")}.`);
-    return { created, skipped, warnings, typeName: type.name };
+    return { created, createdIds, skipped, warnings, typeName: type.name };
   });
   publishChange({ scope: "absences", userId: actorId });
+  notifyAbsence(actorId, result.createdIds, input.endDate, `Für dich eingetragen: ${result.typeName} ${formatRange(input.startDate, input.endDate)}`);
   return {
     message: `${result.typeName} ${formatRange(input.startDate, input.endDate)} für ${result.created.length} Mitarbeiter eingetragen: ${result.created.join(", ")}.`,
     warnings: [...(result.skipped.length ? [`Nicht eingetragen: ${result.skipped.join("; ")}.`] : []), ...result.warnings],
@@ -176,6 +192,7 @@ export async function createAbsencesBulk(actorId: string, input: z.infer<typeof 
 
 export async function updateAbsence(actorId: string, id: string, input: z.infer<typeof absenceUpdateSchema>) {
   const { version, ...data } = input;
+  let notify: { employeeId: string; endDate: string; text: string } | null = null;
   const result = await db.$transaction(async (tx) => {
     const cur = await tx.absence.findUnique({ where: { id }, include: { type: true, employee: true } });
     if (!cur) throw notFound("Abwesenheit nicht gefunden (evtl. bereits gelöscht).");
@@ -206,12 +223,15 @@ export async function updateAbsence(actorId: string, id: string, input: z.infer<
       summary: `Abwesenheit von ${cur.employee.firstName} ${cur.employee.lastName} geändert${changes.length ? ": " + changes.join(", ") : ""}`,
     });
     const absence = await tx.absence.findUniqueOrThrow({ where: { id }, select: absenceSelect });
+    notify = { employeeId: cur.employeeId, endDate: end > cur.endDate ? end : cur.endDate, text: `Geändert: ${type.name} ${formatRange(start, end)}` };
     return {
       absence,
       warnings: [...warningFor(await assignedDays(tx, cur.employeeId, start, end)), ...(withVehicle ? await vehicleWarnings(tx, cur.employeeId, start, end) : [])],
     };
   });
   publishChange({ scope: "absences", userId: actorId });
+  const n = notify as { employeeId: string; endDate: string; text: string } | null;
+  if (n) notifyAbsence(actorId, [n.employeeId], n.endDate, n.text);
   return result;
 }
 
@@ -229,7 +249,9 @@ export async function deleteAbsence(actorId: string, id: string, version: number
       date: cur.startDate,
       summary: `${cur.type.name} von ${cur.employee.firstName} ${cur.employee.lastName} ${formatRange(cur.startDate, cur.endDate)} gelöscht`,
     });
+    return cur;
   });
   publishChange({ scope: "absences", userId: actorId });
+  notifyAbsence(actorId, [result.employeeId], result.endDate, `Gelöscht: ${result.type.name} ${formatRange(result.startDate, result.endDate)}`);
   return result;
 }

@@ -90,6 +90,12 @@ export async function runAutoCleanup(now = new Date()): Promise<CleanupResult> {
   await step("Änderungsprotokoll", async () => {
     result.auditEntries = await deleteOldAudit(s.auditRetentionYears, now);
   });
+  await step("Alte Nachrichten", async () => {
+    // Nachrichten so lange wie die Planung aufbewahren
+    const cutoffDate = new Date(now);
+    cutoffDate.setFullYear(cutoffDate.getFullYear() - clampYears(s.planningRetentionYears));
+    await db.message.deleteMany({ where: { createdAt: { lt: cutoffDate } } });
+  });
   return result;
 }
 

@@ -17,6 +17,8 @@ export const PERMISSIONS = {
   "masterdata.edit": ["ADMIN", "PLANNER"],
   "absences.edit": ["ADMIN", "PLANNER"],
   "audit.view": ["ADMIN", "PLANNER"],
+  /** Nachrichten an Mitarbeiter schicken */
+  "messages.send": ["ADMIN", "PLANNER"],
   /** Abteilungen, Abwesenheitsarten */
   "admin.masterdata": ["ADMIN"],
   "admin.users": ["ADMIN"],

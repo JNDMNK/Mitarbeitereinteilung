@@ -115,7 +115,9 @@ function Board({ initialStart, initialData, today, canEdit, ownEmployeeId, hideW
   const qc = useQueryClient();
   const reload = useDebounced(() => qc.invalidateQueries({ queryKey: ["planning"] }), 250);
   // Änderungen anderer (und eigene aus anderen Tabs) sofort übernehmen
-  useLiveEvents(() => reload());
+  useLiveEvents((e) => {
+    if (e.scope !== "messages") reload();
+  });
   const actions = usePlanningActions();
 
   // URL mitführen (Neu laden / Link teilen behält das Datum)

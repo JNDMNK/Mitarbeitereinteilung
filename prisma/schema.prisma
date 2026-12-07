@@ -59,6 +59,8 @@ model User {
   initials         String?
   /// Benutzereinstellung: in der Planung ausgeblendete Abteilungen (IDs, kommagetrennt)
   hiddenDepartments String   @default("")
+  /// Push-Arten, die der Benutzer für sich abgeschaltet hat (kommagetrennt)
+  pushMuted        String    @default("")
   version          Int       @default(1)
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
@@ -67,6 +69,9 @@ model User {
   auditLogs AuditLog[]
   crewAssigned        CrewMember[]     @relation("CrewAssignedBy")
   assignmentsUpdated  SiteAssignment[] @relation("AssignmentUpdatedBy")
+  pushSubscriptions   PushSubscription[]
+  messagesSent        Message[]          @relation("MessageSender")
+  messagesReceived    MessageRecipient[]
 }
 
 /// Serverseitige Sitzungen: widerrufbar (Passwort-Reset, Deaktivierung).
@@ -107,6 +112,19 @@ model AppSettings {
   lastVacuumAt           DateTime?
   /// Einteilung am ersten Arbeitstag der Woche automatisch für die restliche Woche übernehmen (außer Praktikanten)
   weekCrews              Boolean @default(true)
+  /// Push-Benachrichtigungen: Hauptschalter und freigegebene Arten (kommagetrennt)
+  pushEnabled            Boolean @default(true)
+  pushTypes              String  @default("message,assignment,absence,system")
+  /// Stunde für die Tagesvorschau ("Deine Einteilung für morgen")
+  pushDailyHour          Int     @default(18)
+  /// Schlüssel für Web-Push (VAPID), beim ersten Gebrauch erzeugt
+  vapidPublicKey         String?
+  vapidPrivateKey        String?
+  /// Kontakt für die Push-Dienste (https-Adresse oder mailto:)
+  vapidSubject           String?
+  /// zuletzt verschickte tägliche Meldungen (YYYY-MM-DD)
+  lastDailyPush          String?
+  lastDistributionPush   String?
   version          Int      @default(1)
   updatedAt        DateTime @updatedAt
 }
@@ -416,4 +434,57 @@ model Distribution {
 
   @@index([status])
   @@index([dueDate])
+}
+
+/// Push-Abo eines Geräts (Browser/App) für Web-Push
+model PushSubscription {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String    @unique
+  p256dh    String
+  auth      String
+  /// Gerätebezeichnung (aus dem Browser abgeleitet)
+  device    String?
+  createdAt DateTime  @default(now())
+  lastOkAt  DateTime?
+  /// fehlgeschlagene Zustellungen in Folge
+  failures  Int       @default(0)
+
+  @@index([userId])
+}
+
+/// Nachricht vom Einteiler an Mitarbeiter
+model Message {
+  id         String             @id @default(cuid())
+  senderId   String?
+  sender     User?              @relation("MessageSender", fields: [senderId], references: [id], onDelete: SetNull)
+  body       String
+  important  Boolean            @default(false)
+  createdAt  DateTime           @default(now())
+  recipients MessageRecipient[]
+
+  @@index([createdAt])
+}
+
+model MessageRecipient {
+  id        String    @id @default(cuid())
+  messageId String
+  message   Message   @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  readAt    DateTime?
+
+  @@unique([messageId, userId])
+  @@index([userId, readAt])
+}
+
+/// Zuletzt gemeldeter Stand der Einteilung je Mitarbeiter und Tag (für "Einteilung geändert")
+model PushAssignmentState {
+  employeeId String
+  date       String
+  sig        String
+  updatedAt  DateTime @updatedAt
+
+  @@id([employeeId, date])
 }
