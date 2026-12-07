@@ -84,7 +84,7 @@ export function Composer({ date, recipients, selfId, max, preset, presetIds }: P
         disabled={ids.length === 0}
         onClick={() => setGroup(ids, !on)}
         aria-pressed={on}
-        className={`flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold disabled:opacity-40 ${on ? "border-brand-600 bg-brand-50 text-brand-800" : "border-line bg-white hover:bg-slate-50"}`}
+        className={`flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-left text-sm font-semibold disabled:opacity-40 ${on ? "border-brand-600 bg-brand-50 text-brand-800" : "border-line bg-white hover:bg-slate-50"}`}
       >
         {color && <span className="size-3 rounded-full" style={{ backgroundColor: color }} aria-hidden />}
         {label} <span className="text-xs text-muted">({ids.length})</span>
@@ -130,17 +130,17 @@ export function Composer({ date, recipients, selfId, max, preset, presetIds }: P
             </button>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <label className="flex items-center gap-1.5">
-            Tag für „Eingeteilt“:
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-2 text-sm sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
+          <label className="flex min-w-0 items-center gap-1.5">
+            <span className="shrink-0">Eingeteilt am:</span>
             <input
               type="date"
               value={date}
               onChange={(e) => e.target.value && router.replace(`/nachrichten?datum=${e.target.value}`)}
-              className="min-h-10 rounded-lg border border-line bg-white px-2"
+              className="min-h-10 min-w-0 rounded-lg border border-line bg-white px-2"
             />
           </label>
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name suchen …" className="min-h-10 min-w-0 flex-1 rounded-lg border border-line px-3" />
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name suchen …" className="min-h-10 w-full min-w-0 rounded-lg border border-line px-3" />
         </div>
         <ul className="max-h-72 divide-y divide-line overflow-y-auto rounded-lg ring-1 ring-line">
           {visible.map((r) => (
@@ -149,9 +149,9 @@ export function Composer({ date, recipients, selfId, max, preset, presetIds }: P
                 <input type="checkbox" className="size-5 shrink-0 accent-brand-600" checked={selected.has(r.userId)} onChange={(e) => setGroup([r.userId], e.target.checked)} />
                 {r.department && <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: r.department.color }} aria-hidden />}
                 <span className="min-w-0 flex-1 truncate font-semibold">{r.name}</span>
-                {r.role !== "EMPLOYEE" && <span className="text-xs text-muted">{ROLE_LABELS[r.role as Role] ?? r.role}</span>}
-                {r.planned && <span className="rounded bg-green-100 px-1.5 text-xs font-semibold text-green-900" title="am gewählten Tag eingeteilt">eingeteilt</span>}
-                {r.absent && <span className="rounded bg-amber-100 px-1.5 text-xs font-semibold text-amber-900">abwesend</span>}
+                {r.role !== "EMPLOYEE" && <span className="shrink-0 text-xs text-muted">{ROLE_LABELS[r.role as Role] ?? r.role}</span>}
+                {r.planned && <span className="shrink-0 rounded bg-green-100 px-1.5 text-xs font-semibold text-green-900" title="am gewählten Tag eingeteilt">eingeteilt</span>}
+                {r.absent && <span className="shrink-0 rounded bg-amber-100 px-1.5 text-xs font-semibold text-amber-900">abwesend</span>}
                 {!r.hasPush && (
                   <span className="text-xs text-muted" title="hat auf keinem Gerät Push aktiviert – sieht die Nachricht beim nächsten Öffnen der App">
                     📵

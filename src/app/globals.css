@@ -68,6 +68,10 @@ select {
 
 /* Grundfarbe in der Basis-Ebene, damit z. B. disabled:bg-… weiterhin greift */
 @layer base {
+  /* Browser geben fieldset standardmäßig min-width: min-content -> sprengt schmale Bildschirme */
+  fieldset {
+    min-width: 0;
+  }
   select,
   input[type="date"],
   input[type="month"],
