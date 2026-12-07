@@ -64,6 +64,11 @@ Unter **Show more settings** (optional): `TRUST_PROXY` (1 = hinter Nginx), `TZ`,
 [bootstrap] Erster Admin "admin" angelegt. Passwort kann unter „Konto“ geändert werden.
 ```
 
+> **RAM-Obergrenze:** Die Vorlage begrenzt den Container über **Extra Parameters** auf `--memory=1g`. Die App braucht
+> meist nur 150–300 MB (aktueller Verbrauch: Verwaltung → System-Status). Bei einem **bereits angelegten** Container
+> wird das nicht automatisch übernommen: Container bearbeiten → oben **Advanced View** → bei *Extra Parameters*
+> ` --memory=1g` ergänzen → **Apply**.
+
 > Ohne Reverse Proxy (nur im Heimnetz testen): `APP_URL` auf `http://<Unraid-IP>:3010` und `TRUST_PROXY` auf `0` setzen.
 
 ---

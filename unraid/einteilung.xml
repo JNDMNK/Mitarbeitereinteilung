@@ -14,7 +14,7 @@
   <WebUI>http://[IP]:[PORT:3000]/</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/JNDMNK/Mitarbeitereinteilung/main/unraid/einteilung.xml</TemplateURL>
   <Icon>https://raw.githubusercontent.com/JNDMNK/Mitarbeitereinteilung/main/public/icons/icon-512.png</Icon>
-  <ExtraParams>--restart=unless-stopped</ExtraParams>
+  <ExtraParams>--restart=unless-stopped --memory=1g</ExtraParams>
   <PostArgs/>
   <CPUset/>
   <DonateText/>

@@ -4,6 +4,8 @@ services:
     image: ghcr.io/jndmnk/mitarbeitereinteilung:latest
     container_name: einteilung
     restart: unless-stopped
+    # RAM-Obergrenze (die App braucht meist 150–300 MB)
+    mem_limit: 1g
     ports:
       # Host-Port 3010: 3000 nutzt der Nginx Proxy Manager intern (Konflikt im Host-Netzwerk)
       - "3010:3000"
