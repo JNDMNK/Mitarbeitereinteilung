@@ -18,11 +18,38 @@ function urlBase64ToUint8Array(base64: string): Uint8Array<ArrayBuffer> {
   return out;
 }
 
+function withTimeout<T>(p: Promise<T>, ms: number, error: string): Promise<T> {
+  return Promise.race([p, new Promise<T>((_, reject) => setTimeout(() => reject(new Error(error)), ms))]);
+}
+
+/** Service Worker sicher aktiv (abonnieren klappt nur mit aktivem Worker – z. B. direkt nach dem ersten Öffnen noch nicht) */
 async function registration(): Promise<ServiceWorkerRegistration> {
   const existing = await navigator.serviceWorker.getRegistration("/");
-  if (existing) return existing;
-  await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
-  return navigator.serviceWorker.ready;
+  if (!existing) await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
+  return withTimeout(navigator.serviceWorker.ready, 15_000, "Die App ist auf diesem Gerät noch nicht fertig eingerichtet. Bitte Seite neu laden und nochmal versuchen.");
+}
+
+const isAndroid = () => /android/i.test(navigator.userAgent);
+
+/** Fehlermeldungen der Browser in verständliche Hinweise übersetzen */
+function explain(err: unknown): string {
+  const name = err instanceof DOMException || err instanceof Error ? err.name : "";
+  const text = err instanceof Error ? err.message : String(err);
+  const detail = name && name !== "Error" ? ` (${name}: ${text})` : "";
+  if (err instanceof ApiClientError) return text;
+  if (name === "NotAllowedError")
+    return isAndroid()
+      ? "Benachrichtigungen sind blockiert. Bitte im Browser (⋮ → Einstellungen → Website-Einstellungen → Benachrichtigungen) und in den Android-Einstellungen (Apps → Chrome bzw. die App → Benachrichtigungen) erlauben, dann Seite neu laden."
+      : `Benachrichtigungen sind im Browser blockiert.${detail}`;
+  if (name === "AbortError" || /push service|registration failed|gcm|fcm/i.test(text))
+    return (
+      "Der Push-Dienst des Handys ist nicht erreichbar. Mögliche Gründe: Handy ohne Google-Dienste (z. B. neuere Huawei), " +
+      "Brave-Browser (dort unter Einstellungen → Datenschutz „Google-Dienste für Push-Nachrichten verwenden“ einschalten), " +
+      "Werbeblocker/Pi-hole im WLAN, Energiesparmodus. Tipp: in Chrome öffnen oder kurz über mobile Daten statt WLAN probieren." +
+      detail
+    );
+  if (name === "InvalidStateError") return `Die App war noch nicht fertig geladen. Bitte Seite neu laden und nochmal versuchen.${detail}`;
+  return text + detail;
 }
 
 function fmt(iso: string) {
@@ -33,6 +60,8 @@ function fmt(iso: string) {
 export function PushPanel({ enabled, types, muted: initialMuted, devices }: { enabled: boolean; types: PushType[]; muted: PushType[]; devices: Device[] }) {
   const router = useRouter();
   const supported = useSyncExternalStore(noop, () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window, () => true);
+  const secure = useSyncExternalStore(noop, () => window.isSecureContext, () => true);
+  const android = useSyncExternalStore(noop, () => /android/i.test(navigator.userAgent), () => false);
   const ios = useSyncExternalStore(noop, () => /iphone|ipad|ipod/i.test(navigator.userAgent), () => false);
   const standalone = useSyncExternalStore(
     noop,
@@ -61,25 +90,41 @@ export function PushPanel({ enabled, types, muted: initialMuted, devices }: { en
     };
   }, [supported, devices]);
 
+  // nach Rückkehr aus den Einstellungen (Benachrichtigungen erlaubt?) neu prüfen
+  useEffect(() => {
+    if (!supported) return;
+    const check = () => document.visibilityState === "visible" && setPermission(Notification.permission);
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("focus", check);
+    return () => {
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("focus", check);
+    };
+  }, [supported]);
+
   async function activate() {
     setBusy(true);
     setMsg(null);
     try {
-      const perm = await Notification.requestPermission();
+      const perm = await withTimeout(Notification.requestPermission(), 60_000, "Keine Antwort auf die Nachfrage „Benachrichtigungen erlauben?“. Bitte nochmal versuchen.");
       setPermission(perm);
-      if (perm !== "granted") throw new Error("Benachrichtigungen wurden im Browser nicht erlaubt.");
+      if (perm !== "granted") throw new DOMException("permission " + perm, "NotAllowedError");
       const { publicKey } = await api<{ publicKey: string }>("/api/push/key");
       const reg = await registration();
       let sub = await reg.pushManager.getSubscription();
       // anderer Schlüssel (z. B. nach Neuinstallation) -> neu abonnieren
       if (sub) await sub.unsubscribe();
-      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(publicKey) });
+      sub = await withTimeout(
+        reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(publicKey) }),
+        25_000,
+        "Der Push-Dienst des Handys antwortet nicht (z. B. Werbeblocker/Pi-hole im WLAN, Handy ohne Google-Dienste). Tipp: kurz über mobile Daten statt WLAN probieren.",
+      );
       await api("/api/push/subscribe", { method: "POST", body: sub.toJSON() });
       setEndpoint(sub.endpoint);
       setMsg({ ok: true, text: "Benachrichtigungen auf diesem Gerät aktiviert." });
       router.refresh();
     } catch (err) {
-      setMsg({ ok: false, text: err instanceof ApiClientError || err instanceof Error ? err.message : "Aktivieren fehlgeschlagen." });
+      setMsg({ ok: false, text: explain(err) || "Aktivieren fehlgeschlagen." });
     } finally {
       setBusy(false);
     }
@@ -141,6 +186,16 @@ export function PushPanel({ enabled, types, muted: initialMuted, devices }: { en
             <p>
               📱 <strong>iPhone/iPad:</strong> Benachrichtigungen gehen nur in der installierten App. Erst über <strong>Teilen → „Zum Home-Bildschirm“</strong> installieren, die App vom Home-Bildschirm öffnen und dann hier aktivieren.
             </p>
+          ) : !secure ? (
+            <p>
+              🔒 Push geht nur über die <strong>https-Adresse</strong> der App (nicht über <code>http://</code> oder die IP-Adresse im WLAN). Bitte die App über die
+              https-Adresse öffnen bzw. neu installieren.
+            </p>
+          ) : android ? (
+            <p>
+              Dieser Browser unterstützt keine Push-Benachrichtigungen. Häufige Ursache: Der Link wurde <strong>in WhatsApp, Outlook o. Ä. geöffnet</strong>. Bitte die
+              Adresse in <strong>Chrome</strong> öffnen (⋮ → „In Chrome öffnen“) oder die App über ⋮ → „Zum Startbildschirm hinzufügen“ installieren.
+            </p>
           ) : (
             <p>Dieser Browser unterstützt keine Push-Benachrichtigungen.</p>
           )
@@ -159,14 +214,30 @@ export function PushPanel({ enabled, types, muted: initialMuted, devices }: { en
         ) : (
           <div className="space-y-2">
             {permission === "denied" ? (
-              <p className="text-red-800">
-                Benachrichtigungen sind für diese Seite im Browser blockiert. Bitte in den Browser-/Handy-Einstellungen für diese Seite erlauben und neu laden.
-              </p>
+              android ? (
+                <div className="space-y-1 text-red-800">
+                  <p className="font-semibold">Benachrichtigungen sind auf diesem Handy für die App blockiert. So erlauben:</p>
+                  <ol className="list-decimal space-y-0.5 pl-5 text-sm">
+                    <li>
+                      <strong>Im Browser:</strong> oben links neben der Adresse auf das Symbol (🔒 bzw. ⚙︎) tippen → <strong>Berechtigungen</strong> →{" "}
+                      <strong>Benachrichtigungen</strong> → erlauben. (Installierte App: lange auf das App-Symbol drücken → ⓘ App-Info → Benachrichtigungen.)
+                    </li>
+                    <li>
+                      <strong>In Android:</strong> Einstellungen → Apps → <strong>Chrome</strong> (bzw. der verwendete Browser) → Benachrichtigungen → einschalten.
+                    </li>
+                    <li>Zurück in die App und nochmal auf „Aktivieren“ tippen.</li>
+                  </ol>
+                </div>
+              ) : (
+                <p className="text-red-800">
+                  Benachrichtigungen sind für diese Seite im Browser blockiert. Bitte in den Browser-Einstellungen für diese Seite erlauben (Schloss-Symbol neben der Adresse) und nochmal versuchen.
+                </p>
+              )
             ) : (
               <p>Auf diesem Gerät sind Benachrichtigungen noch aus.</p>
             )}
-            <Button onClick={activate} disabled={busy || permission === "denied"}>
-              🔔 Auf diesem Gerät aktivieren
+            <Button onClick={activate} disabled={busy}>
+              🔔 {permission === "denied" ? "Nochmal versuchen" : "Auf diesem Gerät aktivieren"}
             </Button>
           </div>
         )}

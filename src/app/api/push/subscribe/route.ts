@@ -17,7 +17,11 @@ const subSchema = z.object({
 /** Gerät für Push anmelden */
 export const POST = apiRoute({}, async ({ req, session }) => {
   const sub = await parseJson(req, subSchema);
-  if (!isAllowedEndpoint(sub.endpoint)) throw badRequest("Dieser Push-Dienst wird nicht unterstützt.");
+  if (!isAllowedEndpoint(sub.endpoint)) {
+    const host = new URL(sub.endpoint).hostname;
+    console.warn(`[push] Push-Dienst nicht zugelassen: ${host}`);
+    throw badRequest(`Der Push-Dienst dieses Browsers (${host}) wird nicht unterstützt. Bitte Chrome oder Firefox verwenden und dem Admin diese Meldung schicken.`);
+  }
   const device = deviceLabel(req.headers.get("user-agent"));
   // gleiches Gerät, evtl. vorher anderer Benutzer -> übernehmen
   await db.pushSubscription.upsert({
