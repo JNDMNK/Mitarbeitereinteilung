@@ -4,6 +4,8 @@ const nextConfig: NextConfig = {
   // Ein einzelner Container: minimaler server.js inkl. benötigter node_modules
   output: "standalone",
   poweredByHeader: false,
+  // PDF-Leser für den ERP-Import direkt aus node_modules laden (nicht bündeln)
+  serverExternalPackages: ["pdfjs-dist"],
   reactStrictMode: true,
   // Alles liegt hinter dem Login und ist dynamisch -> kein Cache-Components-Modell
   cacheComponents: false,

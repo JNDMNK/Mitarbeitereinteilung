@@ -1,5 +1,6 @@
 import { getSettings } from "@/server/services/settings";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { BackLink } from "@/components/masterdata/shared";
 import { LiveRefresh } from "@/components/live/live-refresh";
 import { PageHeader } from "@/components/page-header";
@@ -18,7 +19,14 @@ export default async function SitesPage({ searchParams }: { searchParams: Promis
     <>
       <LiveRefresh scopes={["masterdata"]} />
       <BackLink />
-      <PageHeader title="Baustellen" />
+      <PageHeader
+        title="Baustellen"
+        actions={
+          <Link href="/stammdaten/baustellen/import" className="flex min-h-11 items-center rounded-lg border border-line bg-white px-4 font-semibold hover:bg-slate-50">
+            📥 Import aus ERP
+          </Link>
+        }
+      />
       <SiteAdmin autoDeleteDays={settings.autoDeleteSiteDays} sites={sites} isAdmin={session.user.role === "ADMIN"} editId={bearbeiten} managers={managers} />
     </>
   );

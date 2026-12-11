@@ -217,6 +217,11 @@ Unter **Stammdaten → Baustellen → Bearbeiten** lassen sich Ansprechpartner v
 Zugang/Schlüssel/Parken sowie **Pläne und Fotos** (PDF, JPG, PNG, WebP, HEIC, je max. 9 MB) hinterlegen. Die Monteure
 sehen das in **Meine Einteilung** bei der jeweiligen Baustelle.
 
+**Import aus dem ERP:** Unter **Stammdaten → Baustellen → 📥 Import aus ERP** die Liste „Projekte-Suche“
+(z. B. STREIT, Status „AB – Auftrag bestätigt“) als **PDF** oder **CSV** hochladen. Abgeglichen wird über die
+**Projekt-Nr.**: Bereits angelegte Projekte werden ausgeblendet, stornierte/abgeschlossene sind nicht vorausgewählt.
+Name, Adresse und Meister lassen sich vor dem Import anpassen; dann die gewünschten Projekte auswählen und importieren.
+
 **Meine Einteilung offline:** Die installierte App speichert die zuletzt geladene „Meine Einteilung“ auf dem Handy.
 Ohne Netz (z. B. im Keller) wird dieser Stand mit Hinweis „Keine Verbindung – Stand …“ angezeigt. Alle anderen
 Seiten zeigen immer nur Live-Daten. Beim Abmelden wird die gespeicherte Kopie gelöscht.
