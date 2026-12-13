@@ -111,3 +111,14 @@ dialog::backdrop {
     break-after: auto;
   }
 }
+
+/* Wochenplan: A4 quer */
+@media print {
+  @page landscape {
+    size: A4 landscape;
+    margin: 8mm;
+  }
+  .print-landscape {
+    page: landscape;
+  }
+}

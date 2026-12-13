@@ -44,7 +44,7 @@ export async function getPlanningData(from: string, to: string): Promise<Plannin
           orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
         },
         assignments: {
-          select: { id: true, siteId: true, startMin: true, endMin: true, note: true, fixed: true, fixedTimeMin: true, fixedNote: true, version: true, updatedById: true, updatedAt: true },
+          select: { id: true, siteId: true, startMin: true, endMin: true, note: true, fixed: true, fixedTimeMin: true, fixedNote: true, version: true, updatedById: true, updatedAt: true, selfPlanned: true },
           orderBy: { startMin: "asc" },
         },
       },
@@ -667,7 +667,8 @@ async function repeatAssignment(
   return done;
 }
 
-export async function createAssignment(actorId: string, input: z.infer<typeof assignmentCreateSchema>): Promise<PlanningResult> {
+/** opts.selfPlanned: vom Mitarbeiter selbst eingetragen (Markierung für den Einteiler) */
+export async function createAssignment(actorId: string, input: z.infer<typeof assignmentCreateSchema>, opts: { selfPlanned?: boolean } = {}): Promise<PlanningResult> {
   const messages: string[] = [];
   const warnings: string[] = [];
   let extraDates: string[] = [];
@@ -690,6 +691,7 @@ export async function createAssignment(actorId: string, input: z.infer<typeof as
         fixedTimeMin: input.fixed ? (input.fixedTimeMin ?? null) : null,
         fixedNote: input.fixed ? input.fixedNote || null : null,
         updatedById: actorId,
+        selfPlanned: !!opts.selfPlanned,
       },
     });
     await bumpVehicleDay(tx, vd.id);
@@ -715,7 +717,8 @@ export async function createAssignment(actorId: string, input: z.infer<typeof as
   return finish(actorId, [input.date, ...extraDates], messages, warnings);
 }
 
-export async function updateAssignment(actorId: string, input: z.infer<typeof assignmentUpdateSchema>): Promise<PlanningResult> {
+/** Änderung durch den Einteiler hebt die Markierung „selbst eingetragen“ auf */
+export async function updateAssignment(actorId: string, input: z.infer<typeof assignmentUpdateSchema>, opts: { selfPlanned?: boolean } = {}): Promise<PlanningResult> {
   const warnings: string[] = [];
   const messages: string[] = [];
   let extraDates: string[] = [];
@@ -746,6 +749,7 @@ export async function updateAssignment(actorId: string, input: z.infer<typeof as
           ? { fixed: input.fixed, fixedTimeMin: input.fixed ? (input.fixedTimeMin ?? null) : null, fixedNote: input.fixed ? input.fixedNote || null : null }
           : {}),
         updatedById: actorId,
+        selfPlanned: !!opts.selfPlanned,
         version: { increment: 1 },
       },
     });

@@ -1,5 +1,6 @@
 "use client";
 
+import { TeamChangesButton } from "./team-changes";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { api } from "@/lib/api-client";
@@ -469,6 +470,7 @@ function Board({ initialStart, initialData, today, canEdit, ownEmployeeId, hideW
               ))}
             </div>
           </div>
+          {canEdit && <TeamChangesButton onOpenDay={go} />}
           <a
             href={`/druck?datum=${from}&tage=${dayCount}`}
             target="_blank"
@@ -476,6 +478,15 @@ function Board({ initialStart, initialData, today, canEdit, ownEmployeeId, hideW
             className="hidden min-h-11 items-center rounded-lg border border-line px-3 font-semibold hover:bg-slate-50 md:flex"
           >
             🖨 Drucken
+          </a>
+          <a
+            href={`/druck?datum=${from}&tage=woche`}
+            target="_blank"
+            rel="noopener"
+            className="hidden min-h-11 items-center rounded-lg border border-line px-3 font-semibold hover:bg-slate-50 md:flex"
+            title="Wochenplan zum Aushängen oder als PDF verschicken"
+          >
+            📅 Woche
           </a>
           <span className="ml-auto hidden items-center gap-3 text-sm text-muted md:flex" aria-live="polite">
             {query.isFetching ? "Aktualisiere …" : query.isError ? "Verbindung gestört – Daten evtl. veraltet" : ""}

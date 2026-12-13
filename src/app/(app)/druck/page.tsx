@@ -12,6 +12,9 @@ import { requirePagePermission } from "@/server/page-auth";
 import { getPlanningData } from "@/server/services/planning";
 import { getSettings, logoUrl } from "@/server/services/settings";
 import { PrintButton } from "./print-button";
+import { WeekPlan } from "./week-plan";
+import { isoWeekday } from "@/lib/constants";
+import { addDays } from "@/lib/dates";
 
 export const metadata: Metadata = { title: "Druckansicht" };
 
@@ -19,9 +22,13 @@ export default async function PrintPage({ searchParams }: { searchParams: Promis
   const { user } = await requirePagePermission("planning.view");
   const sp = await searchParams;
   const start = isIsoDate(sp.datum) ? sp.datum : todayIso();
+  const week = sp.tage === "woche";
   const count = sp.tage === "3" ? 3 : 1;
-  const days = visibleDays(start, count > 1 && { weekends: user.hideWeekends, holidays: user.hideHolidays }, count);
-  const [data, settings] = await Promise.all([getPlanningData(days[0], days[days.length - 1]), getSettings()]);
+  // Woche: Montag bis Sonntag laden, Sa/So nur zeigen, wenn dort etwas eingeteilt ist
+  const monday = addDays(start, 1 - isoWeekday(start));
+  const loadDays = week ? Array.from({ length: 7 }, (_, i) => addDays(monday, i)) : visibleDays(start, count > 1 && { weekends: user.hideWeekends, holidays: user.hideHolidays }, count);
+  const [data, settings] = await Promise.all([getPlanningData(loadDays[0], loadDays[loadDays.length - 1]), getSettings()]);
+  const days = week ? loadDays.filter((d, i) => i < 5 || data.vehicleDays.some((v) => v.date === d && (v.crew.length > 0 || v.assignments.length > 0))) : loadDays;
   const idx = buildIndexes(data);
   const logo = logoUrl(settings.logoFile);
   const printed = formatDateTimeShort(new Date().toISOString());
@@ -29,7 +36,7 @@ export default async function PrintPage({ searchParams }: { searchParams: Promis
   const hiddenNames = data.departments.filter((d) => hidden.has(d.id)).map((d) => d.name);
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className={`mx-auto ${week ? "max-w-6xl" : "max-w-4xl"}`}>
       <form className="no-print mb-4 flex flex-wrap items-end gap-2 rounded-xl bg-white p-3 shadow-sm ring-1 ring-line" method="get">
         <label className="block">
           <span className="mb-1 block text-sm font-semibold">Datum</span>
@@ -37,9 +44,10 @@ export default async function PrintPage({ searchParams }: { searchParams: Promis
         </label>
         <label className="block">
           <span className="mb-1 block text-sm font-semibold">Umfang</span>
-          <select name="tage" defaultValue={String(count)} className="min-h-11 rounded-lg border border-line px-2">
+          <select name="tage" defaultValue={week ? "woche" : String(count)} className="min-h-11 rounded-lg border border-line px-2">
             <option value="1">1 Tag</option>
             <option value="3">3 Tage (je eine Seite)</option>
+            <option value="woche">Wochenplan (A4 quer, zum Aushängen)</option>
           </select>
         </label>
         <button type="submit" className="min-h-11 rounded-lg border border-line bg-white px-4 font-semibold hover:bg-slate-50">
@@ -50,7 +58,17 @@ export default async function PrintPage({ searchParams }: { searchParams: Promis
         </div>
       </form>
 
-      {days.map((d) => (
+      {week && (
+        <WeekPlan
+          days={days.map((d) => filterDayByDepartments(buildDay(data, idx, d), idx, hidden))}
+          idx={idx}
+          company={settings.companyName}
+          logo={logo}
+          printed={printed}
+          hiddenNames={hiddenNames}
+        />
+      )}
+      {!week && days.map((d) => (
         <PrintDay
           key={d}
           day={filterDayByDepartments(buildDay(data, idx, d), idx, hidden)}

@@ -329,3 +329,37 @@ export function uniqueCandidates(rows: ErpRow[]): ImportCandidate[] {
   }
   return out;
 }
+
+// --- Abgleich mit vorhandenen Baustellen ------------------------------------
+
+export type SiteChangeField = "name" | "address" | "customer" | "done";
+export type SiteChange = { field: SiteChangeField; from: string | null; to: string };
+
+const normText = (s: string | null | undefined) => (s ?? "").toLowerCase().replace(/[^a-z0-9äöüß]/g, "");
+/** Adresse ohne PLZ und Schreibweise „Straße/Str.“ – sonst gelten nur echte Änderungen */
+const normAddress = (s: string | null | undefined) =>
+  (s ?? "")
+    .toLowerCase()
+    .replace(/\b\d{5}\b/g, "")
+    .replace(/stra(ß|ss)e\b|str\./g, "str")
+    .replace(/[^a-z0-9äöüß]/g, "");
+
+/** ERP-Adresse ohne PLZ, gleicher Ort wie bisher → bekannte PLZ behalten */
+function keepZip(to: string, from: string | null): string {
+  const old = from?.match(/\b(\d{5})\s+([^,]+)$/);
+  if (!old || /\b\d{5}\b/.test(to)) return to;
+  const city = old[2].trim();
+  return to.endsWith(`, ${city}`) ? `${to.slice(0, -city.length)}${old[1]} ${city}` : to;
+}
+
+/** Was weicht im ERP von der vorhandenen Baustelle ab? (leere ERP-Werte überschreiben nichts) */
+export function siteChanges(c: ImportCandidate, s: { name: string; address: string | null; customer: string | null; status: string }): SiteChange[] {
+  const out: SiteChange[] = [];
+  // abgeschnittener ERP-Name („…“), der zum vorhandenen passt, ist keine Änderung
+  const erpName = c.name.endsWith("…") ? c.name.slice(0, -1) : c.name;
+  if (erpName && !normText(s.name).startsWith(normText(erpName)) && normText(erpName) !== normText(s.name)) out.push({ field: "name", from: s.name, to: c.name });
+  if (c.address && normAddress(c.address) !== normAddress(s.address)) out.push({ field: "address", from: s.address, to: keepZip(c.address, s.address) });
+  if (c.customer && normText(c.customer) !== normText(s.customer)) out.push({ field: "customer", from: s.customer, to: c.customer });
+  if (c.closed && s.status !== "DONE") out.push({ field: "done", from: s.status, to: "DONE" });
+  return out;
+}

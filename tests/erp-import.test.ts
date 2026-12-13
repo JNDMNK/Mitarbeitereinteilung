@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { joinLines, parseCsv, parsePdfPage, splitAtColumns, toCandidate, uniqueCandidates, type PdfItem } from "@/lib/erp-import";
+import { joinLines, parseCsv, parsePdfPage, siteChanges, splitAtColumns, toCandidate, uniqueCandidates, type PdfItem } from "@/lib/erp-import";
 
 // Ausschnitt im Aufbau der STREIT-Liste „Projekte-Suche“ (Koordinaten wie im echten PDF)
 const head = (x: number, str: string, y = 490): PdfItem => ({ str, x, y, w: str.length * 2.3 });
@@ -138,5 +138,27 @@ describe("ERP-Import (CSV)", () => {
     expect(c).toHaveLength(2);
     expect(c[0]).toMatchObject({ orderNumber: "000008", name: "Austausch; Beleuchtung", address: "Werkstr. 13, Abensberg", handler: "Harald Weber", closed: false });
     expect(c[1].closed).toBe(true);
+  });
+});
+
+describe("siteChanges (Abgleich mit vorhandener Baustelle)", () => {
+  const cand = { orderNumber: "000123", name: "Neubau Halle", address: "Hauptstr. 5, Pfaffenhofen", customer: "Meier GmbH", handler: null, closed: false };
+  const site = { name: "Neubau Halle", address: "Hauptstraße 5, 85276 Pfaffenhofen", customer: "Meier GmbH", status: "ACTIVE" };
+  it("gleiche Daten (PLZ/Straße-Schreibweise egal) → keine Änderung", () => {
+    expect(siteChanges(cand, site)).toEqual([]);
+  });
+  it("erkennt neue Adresse, Kunde und Abschluss", () => {
+    const ch = siteChanges({ ...cand, address: "Bahnhofstr. 1, Wolnzach", customer: "Meier & Sohn GmbH", closed: true }, site);
+    expect(ch.map((c) => c.field)).toEqual(["address", "customer", "done"]);
+    expect(ch[0]).toMatchObject({ from: site.address, to: "Bahnhofstr. 1, Wolnzach" });
+  });
+  it("gleicher Ort: bekannte PLZ bleibt erhalten", () => {
+    expect(siteChanges({ ...cand, address: "Hauptstr. 7, Pfaffenhofen" }, site)[0].to).toBe("Hauptstr. 7, 85276 Pfaffenhofen");
+  });
+  it("leere ERP-Werte und abgeschnittene Namen überschreiben nichts", () => {
+    expect(siteChanges({ ...cand, address: null, customer: null, name: "Neubau Ha…" }, site)).toEqual([]);
+  });
+  it("anderer Name wird gemeldet, abgeschlossene Baustelle nicht erneut", () => {
+    expect(siteChanges({ ...cand, name: "Umbau Halle 2", closed: true }, { ...site, status: "DONE" }).map((c) => c.field)).toEqual(["name"]);
   });
 });

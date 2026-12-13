@@ -348,7 +348,7 @@ function Bar({
   const left = toPercent(Math.max(shown.startMin, axis.startMin), axis);
   const width = toPercent(Math.min(shown.endMin, axis.endMin), axis) - left;
   const by = a.updatedById ? idx.planners.get(a.updatedById) : undefined;
-  const label = `${site?.name ?? "?"} · ${timeRange(shown.startMin, shown.endMin)}${a.fixed ? ` · ${fixedLabel(a)}${a.fixedNote ? ` (${a.fixedNote})` : ""}` : ""}${by ? ` · geplant von ${by.initials}` : ""}`;
+  const label = `${site?.name ?? "?"} · ${timeRange(shown.startMin, shown.endMin)}${a.fixed ? ` · ${fixedLabel(a)}${a.fixedNote ? ` (${a.fixedNote})` : ""}` : ""}${by ? ` · ${a.selfPlanned ? "selbst eingetragen von" : "geplant von"} ${by.initials}` : ""}`;
 
   return (
     <div
@@ -389,7 +389,7 @@ function Bar({
         {site?.name}
         <span className="block font-mono font-semibold opacity-90">
           {timeRange(shown.startMin, shown.endMin)}
-          {by && <span className="ml-1 opacity-80">✎ {by.initials}</span>}
+          {by && (a.selfPlanned ? <span className="ml-1 rounded bg-amber-200 px-1 text-amber-950" title="Vom Mitarbeiter selbst eingetragen – noch nicht bestätigt">✏️ {by.initials}</span> : <span className="ml-1 opacity-80">✎ {by.initials}</span>)}
           {clash && <span className="ml-1 rounded bg-red-700 px-1 text-white">Überschneidung</span>}
         </span>
       </span>

@@ -87,6 +87,8 @@ export type PAssignment = {
   /** wer den Einsatz zuletzt geplant/geändert hat */
   updatedById: string | null;
   updatedAt: string;
+  /** vom Mitarbeiter selbst eingetragen, noch nicht bestätigt */
+  selfPlanned?: boolean;
 };
 /** Benutzer, die eingeteilt haben (für Kürzel-Anzeige) */
 export type PPlanner = { id: string; initials: string; name: string };

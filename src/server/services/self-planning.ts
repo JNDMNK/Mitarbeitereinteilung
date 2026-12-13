@@ -69,6 +69,7 @@ export async function selfPlan(user: SessionUser, input: z.infer<typeof selfPlan
     return createAssignment(
       user.id,
       assignmentCreateSchema.parse({ date: input.date, vehicleId: crew.vehicleDay.vehicleId, siteId: input.siteId, startMin: input.startMin, endMin: input.endMin, note: input.note }),
+      { selfPlanned: true },
     );
   }
 
@@ -79,6 +80,7 @@ export async function selfPlan(user: SessionUser, input: z.infer<typeof selfPlan
     return updateAssignment(
       user.id,
       assignmentUpdateSchema.parse({ id: input.id, version: input.version, siteId: input.siteId, startMin: input.startMin, endMin: input.endMin, note: input.note }),
+      { selfPlanned: true },
     );
   }
   return deleteAssignment(user.id, assignmentDeleteSchema.parse({ id: input.id, version: input.version }));

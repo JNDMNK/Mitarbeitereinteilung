@@ -141,7 +141,13 @@ export function WarningList({ warnings }: { warnings: Warning[] }) {
 }
 
 /** Kleines Kürzel „wer hat geplant“ */
-export function ByBadge({ initials, title }: { initials: string; title: string }) {
+export function ByBadge({ initials, title, self = false }: { initials: string; title: string; self?: boolean }) {
+  if (self)
+    return (
+      <span className="shrink-0 rounded bg-amber-200 px-1 font-mono text-[11px] leading-5 font-bold text-amber-950 ring-1 ring-amber-500" title={`${title}\nVom Mitarbeiter selbst eingetragen – noch nicht bestätigt`}>
+        ✏️ {initials}
+      </span>
+    );
   return (
     <span className="shrink-0 rounded bg-slate-100 px-1 font-mono text-[11px] leading-5 font-bold text-slate-700 ring-1 ring-slate-300" title={title}>
       ✎ {initials}

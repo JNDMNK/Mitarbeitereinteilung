@@ -2,6 +2,16 @@ import { z } from "zod";
 import { LICENSES, OUTAGE_REASONS, QUALIFICATIONS, SITE_STATUSES, SKILLS } from "./constants";
 import { passwordSchema, usernameSchema } from "./validation";
 
+/**
+ * Wie `.partial()`, aber ohne Standardwerte: bei Teil-Änderungen (z. B. nur „aktiv“)
+ * dürfen fehlende Felder nicht mit Standardwerten überschrieben werden.
+ */
+function patchable<S extends z.ZodRawShape>(o: z.ZodObject<S>) {
+  const shape: Record<string, z.ZodType> = {};
+  for (const [k, v] of Object.entries(o.shape)) shape[k] = ((v instanceof z.ZodDefault ? v.removeDefault() : v) as z.ZodType).optional();
+  return z.object(shape) as unknown as ReturnType<z.ZodObject<S>["partial"]>;
+}
+
 const color = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Bitte eine gültige Farbe wählen.").transform((c) => c.toLowerCase());
 const optionalText = (max: number) =>
   z
@@ -24,7 +34,7 @@ export const departmentSchema = z.object({
   color,
   sortOrder: z.number().int().min(0).max(9999).default(0),
 });
-export const departmentUpdateSchema = departmentSchema.partial().extend({ version, active: z.boolean().optional() });
+export const departmentUpdateSchema = patchable(departmentSchema).extend({ version, active: z.boolean().optional() });
 
 // --- Abwesenheitsarten ---------------------------------------------------
 export const absenceTypeSchema = z.object({
@@ -33,7 +43,7 @@ export const absenceTypeSchema = z.object({
   color,
   sortOrder: z.number().int().min(0).max(9999).default(0),
 });
-export const absenceTypeUpdateSchema = absenceTypeSchema.partial().extend({ version, active: z.boolean().optional() });
+export const absenceTypeUpdateSchema = patchable(absenceTypeSchema).extend({ version, active: z.boolean().optional() });
 
 // --- Mitarbeiter ---------------------------------------------------------
 const employeeBase = z.object({
@@ -89,7 +99,7 @@ export const employeeCreateSchema = employeeBase.extend({
     .nullish(),
 });
 export const employeeCreateSchemaChecked = employeePeriodRefine(employeeCreateSchema);
-export const employeeUpdateSchema = employeePeriodRefine(employeeBase.partial().extend({ version, active: z.boolean().optional() }));
+export const employeeUpdateSchema = employeePeriodRefine(patchable(employeeBase).extend({ version, active: z.boolean().optional() }));
 
 // --- Fahrzeuge -----------------------------------------------------------
 export const VEHICLE_KINDS = ["VEHICLE", "ROOM"] as const;
@@ -130,7 +140,7 @@ const vehicleRefine = <T extends { defaultDriverId?: string | null; defaultMembe
       path: ["defaultMemberIds"],
     });
 export const vehicleCreateSchema = vehicleRefine(vehicleBase);
-export const vehicleUpdateSchema = vehicleRefine(vehicleBase.partial().extend({ version, active: z.boolean().optional() }));
+export const vehicleUpdateSchema = vehicleRefine(patchable(vehicleBase).extend({ version, active: z.boolean().optional() }));
 
 // --- Baustellen ----------------------------------------------------------
 const siteBase = z.object({
@@ -158,7 +168,7 @@ const siteRefine = <T extends { startDate?: string | null; endDate?: string | nu
     path: ["endDate"],
   });
 export const siteCreateSchema = siteRefine(siteBase);
-export const siteUpdateSchema = siteRefine(siteBase.partial().extend({ version, active: z.boolean().optional() }));
+export const siteUpdateSchema = siteRefine(patchable(siteBase).extend({ version, active: z.boolean().optional() }));
 
 export const COLOR_PRESETS = [
   "#c8102e", "#ea580c", "#d97706", "#ca8a04", "#65a30d", "#16a34a", "#0d9488",
@@ -231,4 +241,4 @@ const distributionBase = z.object({
 const distributionRefine = <T extends { startDate?: string | null; endDate?: string | null }>(s: z.ZodType<T>) =>
   s.refine((v) => !v.startDate || !v.endDate || v.startDate <= v.endDate, { message: "Das Ende darf nicht vor dem Beginn liegen.", path: ["endDate"] });
 export const distributionCreateSchema = distributionRefine(distributionBase);
-export const distributionUpdateSchema = distributionRefine(distributionBase.partial().extend({ version }));
+export const distributionUpdateSchema = distributionRefine(patchable(distributionBase).extend({ version }));

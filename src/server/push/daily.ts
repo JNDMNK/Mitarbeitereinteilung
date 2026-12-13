@@ -57,6 +57,42 @@ export async function sendDistributionReminder(today = todayIso()): Promise<numb
   );
 }
 
+/** Tage vor Fälligkeit, an denen erinnert wird */
+const VEHICLE_DUE_STEPS = [30, 14, 7, 1, 0];
+
+/** Morgens: TÜV/Service bald fällig (an Admins und Einteiler); montags zusätzlich alles Überfällige */
+export async function sendVehicleDueReminder(today = todayIso()): Promise<number> {
+  const vehicles = await db.vehicle.findMany({
+    where: { active: true, kind: "VEHICLE", OR: [{ tuevDue: { not: null } }, { serviceDue: { not: null } }] },
+    select: { licensePlate: true, name: true, tuevDue: true, serviceDue: true, outages: { where: { endDate: { gte: today } }, select: { startDate: true, reason: true } } },
+    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+  });
+  const monday = new Date(`${today}T12:00:00Z`).getUTCDay() === 1;
+  const lines: string[] = [];
+  let overdue = 0;
+  for (const v of vehicles) {
+    for (const [label, due, reasons] of [
+      ["TÜV", v.tuevDue, ["TUEV", "WORKSHOP"]],
+      ["Service", v.serviceDue, ["WORKSHOP"]],
+    ] as const) {
+      if (!due) continue;
+      const n = diffDays(today, due);
+      if (n < 0 ? !monday : !VEHICLE_DUE_STEPS.includes(n)) continue;
+      if (n < 0) overdue++;
+      const booked = v.outages.find((o) => (reasons as readonly string[]).includes(o.reason));
+      const when = n < 0 ? `überfällig seit ${formatDayShort(due)}` : n === 0 ? "heute fällig" : n === 1 ? "morgen fällig" : `fällig in ${n} Tagen (${formatDayShort(due)})`;
+      lines.push(`${v.licensePlate}: ${label} ${when}${booked ? ` · Termin ${formatDayShort(booked.startDate)}` : ""}`);
+    }
+  }
+  if (lines.length === 0) return 0;
+  const users = await db.user.findMany({ where: { active: true, role: { in: ["ADMIN", "PLANNER"] } }, select: { id: true } });
+  return sendPush(
+    users.map((u) => u.id),
+    "vehicle",
+    { title: overdue ? `🚐 ${overdue === 1 ? "1 Fahrzeug-Frist" : `${overdue} Fahrzeug-Fristen`} überfällig` : "🚐 TÜV / Service bald fällig", body: lines.join("\n"), url: "/stammdaten/fahrzeuge", tag: "vehicle-due" },
+  );
+}
+
 const g = globalThis as unknown as { dailyPushStarted?: boolean };
 
 /** alle 5 Minuten prüfen, ob eine tägliche Meldung fällig ist (einmal pro Tag, auch nach Neustart) */
@@ -64,7 +100,7 @@ export function startDailyPush() {
   if (g.dailyPushStarted) return;
   g.dailyPushStarted = true;
   const tick = async () => {
-    const s = await db.appSettings.findUnique({ where: { id: 1 }, select: { pushDailyHour: true, lastDailyPush: true, lastDistributionPush: true } });
+    const s = await db.appSettings.findUnique({ where: { id: 1 }, select: { pushDailyHour: true, lastDailyPush: true, lastDistributionPush: true, lastVehicleDuePush: true } });
     if (!s) return;
     const today = todayIso();
     const hour = berlinHour();
@@ -77,6 +113,11 @@ export function startDailyPush() {
     if (hour >= 6 && hour < 12 && s.lastDistributionPush !== today) {
       const claimed = await db.appSettings.updateMany({ where: { id: 1, OR: [{ lastDistributionPush: null }, { lastDistributionPush: { not: today } }] }, data: { lastDistributionPush: today } });
       if (claimed.count && (await pushTypeEnabled("distribution"))) await sendDistributionReminder(today);
+    }
+    // Fahrzeug-Fristen: ab 7 Uhr, nicht mehr nach 12 Uhr nachholen
+    if (hour >= 7 && hour < 12 && s.lastVehicleDuePush !== today) {
+      const claimed = await db.appSettings.updateMany({ where: { id: 1, OR: [{ lastVehicleDuePush: null }, { lastVehicleDuePush: { not: today } }] }, data: { lastVehicleDuePush: today } });
+      if (claimed.count && (await pushTypeEnabled("vehicle"))) await sendVehicleDueReminder(today);
     }
   };
   const run = () => void tick().catch((err) => console.error("[push] Tägliche Meldung fehlgeschlagen:", err));

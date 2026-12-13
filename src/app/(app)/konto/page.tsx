@@ -25,7 +25,7 @@ export default async function AccountPage() {
   ]);
   // nur Arten, die für diesen Benutzer überhaupt in Frage kommen
   const relevant = (t: PushType) =>
-    t === "message" || (t === "system" ? user.role === "ADMIN" : t === "distribution" ? canSeeDistributions(user) : !!user.employeeId);
+    t === "message" || (t === "system" ? user.role === "ADMIN" : t === "vehicle" ? user.role === "ADMIN" || user.role === "PLANNER" : t === "distribution" ? canSeeDistributions(user) : !!user.employeeId);
   const pushTypes = parsePushTypes(settings?.pushTypes).filter(relevant);
   return (
     <>

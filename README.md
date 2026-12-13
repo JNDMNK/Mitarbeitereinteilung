@@ -221,6 +221,8 @@ sehen das in **Meine Einteilung** bei der jeweiligen Baustelle.
 (z. B. STREIT, Status „AB – Auftrag bestätigt“) als **PDF** oder **CSV** hochladen. Abgeglichen wird über die
 **Projekt-Nr.**: Bereits angelegte Projekte werden ausgeblendet, stornierte/abgeschlossene sind nicht vorausgewählt.
 Name, Adresse und Meister lassen sich vor dem Import anpassen; dann die gewünschten Projekte auswählen und importieren.
+Bei bereits vorhandenen Projekten zeigt der Import, was sich im ERP geändert hat (Adresse, Kunde, Name, storniert/abgeschlossen).
+Die gewünschten Änderungen anhaken und mit **🔄 Änderungen übernehmen** in die Baustellen schreiben.
 
 **Meine Einteilung offline:** Die installierte App speichert die zuletzt geladene „Meine Einteilung“ auf dem Handy.
 Ohne Netz (z. B. im Keller) wird dieser Stand mit Hinweis „Keine Verbindung – Stand …“ angezeigt. Alle anderen
@@ -231,6 +233,15 @@ Seiten zeigen immer nur Live-Daten. Beim Abmelden wird die gespeicherte Kopie ge
 auf dem Fahrzeug, dem sie zugeteilt sind, Baustellen aus den Stammdaten eintragen, Zeiten ändern oder Einsätze entfernen.
 📌 Fixtermine, Fahrzeug und Mitfahrer bleiben beim Einteiler. Überschneidungen werden wie in der Planung geprüft,
 jede Änderung steht im Protokoll und die Mitfahrer werden benachrichtigt.
+Selbst eingetragene Einsätze sind in der Planung gelb mit **✏️ Kürzel** markiert. Über **✏️ Vom Team geändert** sieht der
+Einteiler alle Änderungen der Mitarbeiter (auch Löschungen) und bestätigt sie mit **✓ Alles gesehen** oder einzeln im Fahrzeug mit **✓ Passt so**.
+
+**Wochenplan:** In der Planung **📅 Woche** (oder *Drucken → Umfang: Wochenplan*) öffnet die Woche als Tabelle auf A4 quer –
+zum Aushängen drucken oder im Druckdialog *Als PDF speichern* und verschicken.
+
+**Fahrzeug-Fristen:** Unter *Stammdaten → Fahrzeuge* zeigt **⏰ Fristen** alles, was in den nächsten 30 Tagen fällig oder überfällig ist,
+mit **🔧 Termin eintragen** (sperrt das Fahrzeug in der Planung) und **✓ Erledigt** (nächsten Termin setzen). Admins und Einteiler
+bekommen morgens eine Push-Erinnerung 30, 14, 7 und 1 Tag vorher, am Fälligkeitstag und montags bei Überfälligem.
 
 ## Updates
 

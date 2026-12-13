@@ -1,6 +1,6 @@
 // Arten von Push-Benachrichtigungen – gemeinsam für Server und Oberfläche
 
-export const PUSH_TYPES = ["message", "assignment", "absence", "daily", "distribution", "system"] as const;
+export const PUSH_TYPES = ["message", "assignment", "absence", "daily", "distribution", "vehicle", "system"] as const;
 export type PushType = (typeof PUSH_TYPES)[number];
 
 export const PUSH_TYPE_INFO: Record<PushType, { icon: string; label: string; description: string; audience: string }> = {
@@ -33,6 +33,12 @@ export const PUSH_TYPE_INFO: Record<PushType, { icon: string; label: string; des
     label: "Verteiler-Fixtermine",
     description: "Morgens: Verteiler, die heute oder in den nächsten 3 Tagen raus müssen",
     audience: "Benutzer mit Zugriff auf den Verteilerbau",
+  },
+  vehicle: {
+    icon: "🚐",
+    label: "Fahrzeug-Fristen",
+    description: "Morgens: TÜV oder Service in 30, 14, 7 oder 1 Tag(en) fällig, heute fällig, montags auch Überfälliges",
+    audience: "Admins und Einteiler",
   },
   system: {
     icon: "⚠️",

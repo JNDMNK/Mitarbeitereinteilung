@@ -271,6 +271,7 @@ export function DayColumn({ day, idx, today, canEdit, ownEmployeeId, open, poolI
                     <ByBadge
                       initials={idx.planners.get(it.assignment.updatedById)!.initials}
                       title={`Zuletzt geplant von ${plannerText(idx, it.assignment.updatedById, it.assignment.updatedAt)}`}
+                      self={it.assignment.selfPlanned}
                     />
                   )}
                   <div className="min-w-0 flex-1">

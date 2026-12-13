@@ -53,6 +53,8 @@ model User {
   distributionAccess Boolean @default(false)
   /// Mitarbeiter darf auf seinem Fahrzeug selbst Baustellen eintragen/ändern (heute + nächste Tage)
   selfPlanning     Boolean   @default(false)
+  /// Einteiler: bis wann „Vom Team geändert“ gesehen wurde
+  teamChangesSeenAt DateTime?
   /// Benutzereinstellung: "cards" | "timeline"
   planningView     String    @default("cards")
   /// geheimer Schlüssel für das Kalender-Abo (iCal) – Link ohne Anmeldung
@@ -129,6 +131,8 @@ model AppSettings {
   /// zuletzt verschickte tägliche Meldungen (YYYY-MM-DD)
   lastDailyPush          String?
   lastDistributionPush   String?
+  /// Fahrzeug-Fristen (TÜV/Service): zuletzt gemeldet am
+  lastVehicleDuePush     String?
   version          Int      @default(1)
   updatedAt        DateTime @updatedAt
 }
@@ -387,6 +391,8 @@ model SiteAssignment {
   /// wer den Einsatz zuletzt geplant/geändert hat
   updatedById  String?
   updatedBy    User?      @relation("AssignmentUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  /// vom Mitarbeiter selbst eingetragen/geändert, vom Einteiler noch nicht bestätigt
+  selfPlanned  Boolean    @default(false)
   version      Int        @default(1)
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt

@@ -65,7 +65,7 @@ export function VehicleAdmin({
   const page = useSave();
   const [query, setQuery] = useState("");
   const [showInactive, setShowInactive] = useState(false);
-  const [outageFor, setOutageFor] = useState<{ vehicle: Vehicle; outage: OutageValue | null } | null>(null);
+  const [outageFor, setOutageFor] = useState<{ vehicle: Vehicle; outage: OutageValue | null; reason?: string; note?: string; start?: string } | null>(null);
   const router = useRouter();
   const today = todayIso();
   const [editing, setEditing] = useState<Vehicle | "new" | null>(null);
@@ -100,6 +100,20 @@ export function VehicleAdmin({
         onCreate={() => setEditing("new")}
         createLabel={room ? "Raum anlegen" : "Fahrzeug anlegen"}
       />
+      {!room && (
+        <DueOverview
+          vehicles={vehicles.filter((v) => v.active)}
+          outages={outages}
+          today={today}
+          onBook={(vehicle, label) =>
+            setOutageFor({ vehicle, outage: null, reason: label === "TÜV" ? "TUEV" : "WORKSHOP", note: label === "TÜV" ? "TÜV" : "Service / Inspektion", start: today })
+          }
+          onDone={(text) => {
+            page.setMsg({ tone: "success", text });
+            router.refresh();
+          }}
+        />
+      )}
       <ListBox empty={room ? "Noch keine Räume angelegt (z. B. Lager, Schulungsraum)." : "Keine Fahrzeuge gefunden."}>
         {filtered.map((v) => {
           const crew = [v.defaultDriver, ...v.defaultMembers.map((m) => m.employee)].filter(Boolean) as Person[];
@@ -216,7 +230,9 @@ export function VehicleAdmin({
             key={outageFor.outage?.id ?? outageFor.vehicle.id}
             vehicle={outageFor.vehicle}
             outage={outageFor.outage}
-            defaultStart={today}
+            defaultStart={outageFor.start ?? today}
+            defaultReason={outageFor.reason}
+            defaultNote={outageFor.note}
             onCancel={() => setOutageFor(null)}
             onDone={(text) => {
               setOutageFor(null);
@@ -461,5 +477,123 @@ function DueTag({ label, date, today }: { label: string; date: string | null; to
     <Tag tone={tone}>
       {label} {days < 0 ? "überfällig seit" : "fällig"} {formatDate(date)}
     </Tag>
+  );
+}
+
+/** "2026-12-13" + n Monate (Monatsende beachten) */
+function addMonths(iso: string, n: number): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  const t = new Date(Date.UTC(y, m - 1 + n, 1));
+  const last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
+  t.setUTCDate(Math.min(d, last));
+  return t.toISOString().slice(0, 10);
+}
+
+/** Übersicht: TÜV/Service überfällig oder in den nächsten Tagen fällig – mit Termin eintragen und „Erledigt“ */
+function DueOverview({
+  vehicles,
+  outages,
+  today,
+  onBook,
+  onDone,
+}: {
+  vehicles: Vehicle[];
+  outages: OutageValue[];
+  today: string;
+  onBook: (v: Vehicle, label: "TÜV" | "Service") => void;
+  onDone: (text: string) => void;
+}) {
+  const [doneFor, setDoneFor] = useState<string | null>(null);
+  const [next, setNext] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const rows = vehicles
+    .flatMap((v) =>
+      (
+        [
+          ["TÜV", "tuevDue", v.tuevDue, 24],
+          ["Service", "serviceDue", v.serviceDue, 12],
+        ] as const
+      )
+        .filter(([, , d]) => d && diffDays(today, d) <= DUE_WARN_DAYS)
+        .map(([label, field, d, months]) => ({ v, label, field, date: d!, months, days: diffDays(today, d!) })),
+    )
+    .sort((a, b) => a.date.localeCompare(b.date));
+  if (rows.length === 0) return null;
+
+  async function saveDone(r: (typeof rows)[number]) {
+    setBusy(true);
+    setError(null);
+    try {
+      await api(`/api/vehicles/${r.v.id}`, { method: "PATCH", body: { version: r.v.version, [r.field]: next || null } });
+      setDoneFor(null);
+      onDone(`${r.v.licensePlate}: ${r.label} erledigt${next ? ` – nächster Termin ${formatDate(next)}` : ""}.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Speichern fehlgeschlagen.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section aria-label="Fristen" className="rounded-xl bg-amber-50 p-3 ring-1 ring-amber-300">
+      <h2 className="mb-2 font-bold">⏰ Fristen – überfällig oder in den nächsten {DUE_WARN_DAYS} Tagen</h2>
+      <ul className="space-y-2">
+        {rows.map((r) => {
+          const key = `${r.v.id}:${r.field}`;
+          const booked = outages.find((o) => o.vehicleId === r.v.id && (r.label === "TÜV" ? ["TUEV", "WORKSHOP"] : ["WORKSHOP"]).includes(o.reason));
+          return (
+            <li key={key} className="rounded-lg bg-white p-2 ring-1 ring-line">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded border-2 border-ink px-1.5 font-mono font-bold">{r.v.licensePlate}</span>
+                <span className="font-semibold">{r.v.name}</span>
+                <Tag tone={r.days < 0 ? "red" : "amber"}>
+                  {r.label} {r.days < 0 ? `überfällig seit ${formatDate(r.date)}` : r.days === 0 ? "heute fällig" : `fällig ${formatDate(r.date)} (in ${r.days} ${r.days === 1 ? "Tag" : "Tagen"})`}
+                </Tag>
+                {booked && (
+                  <span className="text-sm text-muted">
+                    🔧 Termin: {outageLabel(booked.reason)} {formatRange(booked.startDate, booked.endDate)}
+                  </span>
+                )}
+                <span className="ml-auto flex flex-wrap gap-1">
+                  {!booked && (
+                    <Button variant="secondary" onClick={() => onBook(r.v, r.label)}>
+                      🔧 Termin eintragen
+                    </Button>
+                  )}
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      setError(null);
+                      setNext(addMonths(today, r.months));
+                      setDoneFor(doneFor === key ? null : key);
+                    }}
+                  >
+                    ✓ Erledigt …
+                  </Button>
+                </span>
+              </div>
+              {doneFor === key && (
+                <form
+                  className="mt-2 flex flex-wrap items-end gap-2 border-t border-line pt-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void saveDone(r);
+                  }}
+                >
+                  <Field label={`Nächster ${r.label}-Termin`} hint={`Vorschlag: in ${r.months} Monaten – bitte anpassen`}>
+                    <Input type="date" value={next} min={today} onChange={(e) => setNext(e.target.value)} />
+                  </Field>
+                  <Button type="submit" disabled={busy}>
+                    {busy ? "Speichern …" : "Speichern"}
+                  </Button>
+                  {error && <p className="w-full text-sm font-semibold text-red-700">{error}</p>}
+                </form>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

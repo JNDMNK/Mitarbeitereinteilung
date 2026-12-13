@@ -24,7 +24,7 @@ export async function bootstrap() {
     await seedBase(db);
     console.log("[bootstrap] Abwesenheitsarten angelegt.");
   }
-  await db.appSettings.upsert({ where: { id: 1 }, update: {}, create: { id: 1 } });
+  await db.appSettings.upsert({ where: { id: 1 }, update: {}, create: { id: 1, pushTypes: "message,assignment,absence,vehicle,system" } });
   // Optionale Demodaten (ohne Test-Logins) zum Ausprobieren: SEED_DEMO=1
   if (process.env.SEED_DEMO === "1" && (await db.employee.count()) === 0) {
     await seedDemo(db, { withLogins: false });

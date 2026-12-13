@@ -324,6 +324,7 @@ export function PlanningSheets({ sheet, setSheet, data, idx, days, canEdit, run,
               {formatDateTimeShort(a.updatedAt)}
             </p>
           )}
+          {a?.selfPlanned && <SelfPlannedNote assignmentId={a.id} canEdit={canEdit} />}
           {canEdit ? (
             <>
               {a && site && (
@@ -1473,5 +1474,33 @@ function VehicleTransferDialog({
         </div>
       </form>
     </Dialog>
+  );
+}
+
+/** Hinweis im Fahrzeug-Blatt: vom Mitarbeiter selbst eingetragen, mit „✓ Passt so“ */
+function SelfPlannedNote({ assignmentId, canEdit }: { assignmentId: string; canEdit: boolean }) {
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-lg bg-amber-100 px-3 py-2 text-sm text-amber-950 ring-1 ring-amber-400">
+      <span className="flex-1 font-semibold">✏️ Vom Mitarbeiter selbst eingetragen – noch nicht bestätigt.</span>
+      {canEdit && (
+        <Button
+          variant="secondary"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              await api("/api/planning/team-changes", { body: { assignmentId } });
+              await qc.invalidateQueries({ queryKey: ["planning"] });
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          ✓ Passt so
+        </Button>
+      )}
+    </div>
   );
 }

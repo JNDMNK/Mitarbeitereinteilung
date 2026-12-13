@@ -20,6 +20,8 @@ export function OutageForm({
   outage,
   defaultStart,
   defaultEnd,
+  defaultReason,
+  defaultNote,
   onDone,
   onCancel,
 }: {
@@ -27,13 +29,15 @@ export function OutageForm({
   outage?: OutageValue | null;
   defaultStart?: string;
   defaultEnd?: string;
+  defaultReason?: string;
+  defaultNote?: string;
   onDone: (message: string) => void;
   onCancel: () => void;
 }) {
   const [startDate, setStart] = useState(outage?.startDate ?? defaultStart ?? "");
   const [endDate, setEnd] = useState(outage?.endDate ?? defaultEnd ?? defaultStart ?? "");
-  const [reason, setReason] = useState(outage?.reason ?? "WORKSHOP");
-  const [note, setNote] = useState(outage?.note ?? "");
+  const [reason, setReason] = useState(outage?.reason ?? defaultReason ?? "WORKSHOP");
+  const [note, setNote] = useState(outage?.note ?? defaultNote ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [planned, setPlanned] = useState<Planned | null>(null);
