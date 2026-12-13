@@ -10,6 +10,8 @@ import { addDays, formatDayLong, isoWeek, formatRange, mapsUrl, navigationUrl, t
 import { fixedLabel, timeRange } from "@/lib/planning-logic";
 import { requirePagePermission } from "@/server/page-auth";
 import { getMyAssignments, type MyDay } from "@/server/services/my-assignments";
+import { canSelfPlan, SELF_PLAN_DAYS, selectableSites } from "@/server/services/self-planning";
+import { SelfPlanEditor, type SelfPlanSite } from "./self-plan";
 
 export const metadata: Metadata = { title: "Meine Einteilung" };
 
@@ -34,6 +36,9 @@ export default async function MyAssignmentsPage() {
   const today = todayIso();
   const days = await getMyAssignments(user.employeeId, today, 7);
   const renderedAt = new Date();
+  const selfPlanSites = canSelfPlan(user) ? await selectableSites() : null;
+  const selfPlanUntil = addDays(today, SELF_PLAN_DAYS - 1);
+  const edit = (d: MyDay) => (selfPlanSites && d.date >= today && d.date <= selfPlanUntil ? selfPlanSites : null);
   const [first, ...rest] = days;
 
   return (
@@ -57,16 +62,16 @@ export default async function MyAssignmentsPage() {
       </div>
 
       <OfflineStamp renderedAt={renderedAt} />
-      <DayCard day={first} today={today} big />
+      <DayCard day={first} today={today} big selfPlanSites={edit(first)} />
       {rest.length > 0 && <h2 className="pt-2 text-lg font-bold">Die nächsten Tage</h2>}
       {rest.map((d) => (
-        <DayCard key={d.date} day={d} today={today} />
+        <DayCard key={d.date} day={d} today={today} selfPlanSites={edit(d)} />
       ))}
     </div>
   );
 }
 
-function DayCard({ day, today, big = false }: { day: MyDay; today: string; big?: boolean }) {
+function DayCard({ day, today, big = false, selfPlanSites = null }: { day: MyDay; today: string; big?: boolean; selfPlanSites?: SelfPlanSite[] | null }) {
   const title = dayTitle(day.date, today);
   const assigned = !!day.vehicle;
   return (
@@ -100,6 +105,7 @@ function DayCard({ day, today, big = false }: { day: MyDay; today: string; big?:
 
         {!assigned && !day.absence && day.dayOff && <p className="rounded-xl bg-slate-100 p-3 text-lg font-semibold text-slate-700">Arbeitsfrei</p>}
         {!assigned && !day.absence && !day.dayOff && <p className="text-lg text-muted">Noch nicht eingeteilt.</p>}
+        {!assigned && selfPlanSites && <p className="text-sm text-muted">✏️ Baustellen kannst du selbst eintragen, sobald dich der Einteiler einem Fahrzeug zugeteilt hat.</p>}
 
         {day.vehicle && (
           <>
@@ -189,6 +195,14 @@ function DayCard({ day, today, big = false }: { day: MyDay; today: string; big?:
                   </li>
                 ))}
               </ol>
+            )}
+
+            {selfPlanSites && !day.vehicle.isRoom && (
+              <SelfPlanEditor
+                date={day.date}
+                sites={selfPlanSites}
+                entries={day.sites.map((s) => ({ assignmentId: s.assignmentId, assignmentVersion: s.assignmentVersion, siteId: s.id, name: s.name, startMin: s.startMin, endMin: s.endMin, note: s.assignmentNote, fixed: s.fixed }))}
+              />
             )}
 
             <div>

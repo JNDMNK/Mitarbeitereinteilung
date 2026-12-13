@@ -20,6 +20,7 @@ type UserRow = {
   lockedUntil: string | null;
   mustChangePassword: boolean;
   distributionAccess: boolean;
+  selfPlanning: boolean;
   version: number;
   employeeId: string | null;
   employee: { firstName: string; lastName: string; shortName: string } | null;
@@ -113,6 +114,7 @@ export function UserAdmin({ users, employees, currentUserId }: { users: UserRow[
                 {u.distributionAccess && (u.role === "PLANNER" || u.role === "EMPLOYEE") && (
                   <span className="rounded-full bg-cyan-100 px-2 py-0.5 text-sm font-semibold text-cyan-900">⚡ Verteilerbau</span>
                 )}
+                {u.selfPlanning && u.role === "EMPLOYEE" && <span className="rounded-full bg-green-100 px-2 py-0.5 text-sm font-semibold text-green-900">✏️ eigene Einteilung</span>}
               </div>
               <div className="text-sm text-muted">
                 {u.employee ? `${u.employee.firstName} ${u.employee.lastName} (${u.employee.shortName})` : "kein Mitarbeiter verknüpft"}
@@ -182,6 +184,7 @@ function UserForm({
 }) {
   const [role, setRole] = useState<Role>((user?.role as Role) ?? "EMPLOYEE");
   const [distributionAccess, setDistributionAccess] = useState(user?.distributionAccess ?? false);
+  const [selfPlanning, setSelfPlanning] = useState(user?.selfPlanning ?? false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const available = employees.filter((e) => !e.linkedUserId || e.linkedUserId === user?.id);
@@ -196,7 +199,7 @@ function UserForm({
       if (user) {
         await api(`/api/users/${user.id}`, {
           method: "PATCH",
-          body: { version: user.version, username: f.get("username"), initials: f.get("initials") || null, role, employeeId, distributionAccess },
+          body: { version: user.version, username: f.get("username"), initials: f.get("initials") || null, role, employeeId, distributionAccess, selfPlanning },
         });
         onDone(`Benutzer "${f.get("username")}" gespeichert.`);
       } else {
@@ -208,6 +211,7 @@ function UserForm({
             role,
             employeeId,
             distributionAccess,
+            selfPlanning,
           },
         });
         onDone(`Benutzer "${f.get("username")}" angelegt.`);
@@ -268,6 +272,18 @@ function UserForm({
             <span className="block font-semibold">⚡ Verteilerbau sehen</span>
             <span className="block text-sm text-muted">
               {role === "PLANNER" ? "Darf Verteilungen anlegen, bearbeiten, löschen und den Status ändern." : "Sieht die Verteilungen und darf den Status ändern (geplant → in Arbeit → erledigt)."}
+            </span>
+          </span>
+        </label>
+      )}
+      {role === "EMPLOYEE" && (
+        <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-line p-3">
+          <input type="checkbox" className="mt-0.5 size-5 accent-brand-600" checked={selfPlanning} onChange={(e) => setSelfPlanning(e.target.checked)} />
+          <span>
+            <span className="block font-semibold">✏️ Eigene Einteilung anpassen</span>
+            <span className="block text-sm text-muted">
+              Darf in „Meine Einteilung“ auf dem Fahrzeug, auf dem er eingeteilt ist, selbst Baustellen aus den Stammdaten eintragen, Zeiten ändern und entfernen
+              (heute und die nächsten Tage). Fahrzeug und Kollegen legt weiterhin der Einteiler fest; 📌 Fixtermine bleiben geschützt.
             </span>
           </span>
         </label>

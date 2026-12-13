@@ -49,6 +49,7 @@ export const createUserSchema = z.object({
   employeeId: z.string().min(1).nullable().optional(),
   mustChangePassword: z.boolean().optional().default(false),
   distributionAccess: z.boolean().optional().default(false),
+  selfPlanning: z.boolean().optional().default(false),
 });
 
 export const updateUserSchema = z.object({
@@ -59,6 +60,7 @@ export const updateUserSchema = z.object({
   employeeId: z.string().min(1).nullable().optional(),
   active: z.boolean().optional(),
   distributionAccess: z.boolean().optional(),
+  selfPlanning: z.boolean().optional(),
 });
 
 export const resetPasswordSchema = z.object({

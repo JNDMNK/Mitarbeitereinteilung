@@ -226,6 +226,12 @@ Name, Adresse und Meister lassen sich vor dem Import anpassen; dann die gewünsc
 Ohne Netz (z. B. im Keller) wird dieser Stand mit Hinweis „Keine Verbindung – Stand …“ angezeigt. Alle anderen
 Seiten zeigen immer nur Live-Daten. Beim Abmelden wird die gespeicherte Kopie gelöscht.
 
+**Eigene Einteilung anpassen:** Unter *Verwaltung → Benutzer* kann einzelnen Mitarbeitern (Rolle Mitarbeiter) das Recht
+„✏️ Eigene Einteilung anpassen“ gegeben werden. Sie können dann in „Meine Einteilung“ für heute und die nächsten 6 Tage
+auf dem Fahrzeug, dem sie zugeteilt sind, Baustellen aus den Stammdaten eintragen, Zeiten ändern oder Einsätze entfernen.
+📌 Fixtermine, Fahrzeug und Mitfahrer bleiben beim Einteiler. Überschneidungen werden wie in der Planung geprüft,
+jede Änderung steht im Protokoll und die Mitfahrer werden benachrichtigt.
+
 ## Updates
 
 Unraid → **Docker** → bei *Mitarbeitereinteilung* auf **apply update** klicken (oder „Check for Updates“).

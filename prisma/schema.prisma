@@ -51,6 +51,8 @@ model User {
   hideHolidays     Boolean   @default(false)
   /// darf den Verteilerbau sehen (Mitarbeiter: Status ändern, Einteiler: auch anlegen/bearbeiten)
   distributionAccess Boolean @default(false)
+  /// Mitarbeiter darf auf seinem Fahrzeug selbst Baustellen eintragen/ändern (heute + nächste Tage)
+  selfPlanning     Boolean   @default(false)
   /// Benutzereinstellung: "cards" | "timeline"
   planningView     String    @default("cards")
   /// geheimer Schlüssel für das Kalender-Abo (iCal) – Link ohne Anmeldung

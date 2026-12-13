@@ -10,9 +10,12 @@ export type MyDay = {
   /** arbeitsfrei laut eigenen Arbeitstagen (z. B. 4-Tage-Woche) */
   dayOff: boolean;
   /** owner = Besitzer, wenn es nicht das eigene Fahrzeug ist */
-  vehicle: { licensePlate: string; name: string; type: string | null; isDefaultDriver: boolean; owner: string | null; isRoom: boolean } | null;
+  vehicle: { id: string; licensePlate: string; name: string; type: string | null; isDefaultDriver: boolean; owner: string | null; isRoom: boolean } | null;
   colleagues: { id: string; firstName: string; lastName: string; shortName: string; qualification: string; phone: string | null; isDriver: boolean; absent: boolean }[];
   sites: {
+    /** Einsatz (für das selbst Ändern) */
+    assignmentId: string;
+    assignmentVersion: number;
     id: string;
     name: string;
     address: string | null;
@@ -45,7 +48,7 @@ export async function getMyAssignments(employeeId: string, from: string, days = 
         vehicleDay: {
           select: {
             vehicle: {
-              select: { kind: true, licensePlate: true, name: true, type: true, defaultDriverId: true, defaultDriver: { select: { firstName: true, lastName: true } } },
+              select: { id: true, kind: true, licensePlate: true, name: true, type: true, defaultDriverId: true, defaultDriver: { select: { firstName: true, lastName: true } } },
             },
             crew: {
               orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
@@ -54,6 +57,8 @@ export async function getMyAssignments(employeeId: string, from: string, days = 
             assignments: {
               orderBy: { startMin: "asc" },
               select: {
+                id: true,
+                version: true,
                 startMin: true,
                 endMin: true,
                 note: true,
@@ -102,6 +107,7 @@ export async function getMyAssignments(employeeId: string, from: string, days = 
         dayOff: !worksOn({ workDays: me?.workDays ?? null }, date),
         vehicle: vd
           ? {
+              id: vd.vehicle.id,
               licensePlate: vd.vehicle.licensePlate,
               name: vd.vehicle.name,
               type: vd.vehicle.type,
@@ -114,7 +120,7 @@ export async function getMyAssignments(employeeId: string, from: string, days = 
           .map((c) => c.employee)
           .filter((e) => e.id !== employeeId)
           .map((e) => ({ ...e, isDriver: e.id === driverId, absent: absentOn(e.id, date) })),
-        sites: (vd?.assignments ?? []).map((a) => ({ ...a.site, startMin: a.startMin, endMin: a.endMin, assignmentNote: a.note, fixed: a.fixed, fixedTimeMin: a.fixedTimeMin, fixedNote: a.fixedNote })),
+        sites: (vd?.assignments ?? []).map((a) => ({ ...a.site, assignmentId: a.id, assignmentVersion: a.version, startMin: a.startMin, endMin: a.endMin, assignmentNote: a.note, fixed: a.fixed, fixedTimeMin: a.fixedTimeMin, fixedNote: a.fixedNote })),
       };
     })
     // Wochenende/Feiertage nur zeigen, wenn dort etwas ansteht

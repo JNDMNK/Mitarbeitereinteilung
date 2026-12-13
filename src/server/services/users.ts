@@ -18,6 +18,7 @@ export const userListSelect = {
   lockedUntil: true,
   mustChangePassword: true,
   distributionAccess: true,
+  selfPlanning: true,
   version: true,
   employeeId: true,
   employee: { select: { id: true, firstName: true, lastName: true, shortName: true } },
@@ -59,6 +60,7 @@ export async function createUser(actorId: string, input: z.infer<typeof createUs
         employeeId: input.employeeId ?? null,
         mustChangePassword: false,
         distributionAccess: input.distributionAccess,
+        selfPlanning: input.role === "EMPLOYEE" && input.selfPlanning,
       },
       select: userListSelect,
     });
@@ -101,6 +103,8 @@ export async function updateUser(actorId: string, userId: string, input: z.infer
         employeeId,
         active,
         ...(input.distributionAccess !== undefined ? { distributionAccess: input.distributionAccess } : {}),
+        // nur für Mitarbeiter sinnvoll; bei Rollenwechsel zurücksetzen
+        ...(role !== "EMPLOYEE" ? { selfPlanning: false } : input.selfPlanning !== undefined ? { selfPlanning: input.selfPlanning } : {}),
         version: { increment: 1 },
       },
     });
@@ -114,6 +118,8 @@ export async function updateUser(actorId: string, userId: string, input: z.infer
     if (active !== current.active) changes.push(active ? "aktiviert" : "deaktiviert");
     if (input.distributionAccess !== undefined && input.distributionAccess !== current.distributionAccess)
       changes.push(input.distributionAccess ? "Verteilerbau freigegeben" : "Verteilerbau entzogen");
+    if (role === "EMPLOYEE" && input.selfPlanning !== undefined && input.selfPlanning !== current.selfPlanning)
+      changes.push(input.selfPlanning ? "darf eigene Einteilung anpassen" : "eigene Einteilung anpassen entzogen");
     await audit(tx, {
       userId: actorId,
       action: "user.update",
