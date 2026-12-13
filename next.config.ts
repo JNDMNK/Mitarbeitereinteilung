@@ -1,9 +1,12 @@
 import type { NextConfig } from "next";
+import pkg from "./package.json" with { type: "json" };
 
 const nextConfig: NextConfig = {
   // Ein einzelner Container: minimaler server.js inkl. benötigter node_modules
   output: "standalone",
   poweredByHeader: false,
+  // Versionsnummer (package.json) für Anzeige und Update-Prüfung
+  env: { APP_VERSION: pkg.version },
   // PDF-Leser für den ERP-Import direkt aus node_modules laden (nicht bündeln)
   serverExternalPackages: ["pdfjs-dist"],
   reactStrictMode: true,

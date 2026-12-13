@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { APP_VERSION } from "@/lib/version";
 import { ChangePasswordForm } from "@/components/change-password-form";
 import { LogoutButton } from "@/components/logout-button";
 import { InstallApp } from "@/components/install-app";
@@ -75,6 +76,7 @@ export default async function AccountPage() {
           </section>
         )}
       </div>
+      <p className="mt-6 text-center text-sm text-muted">Mitarbeitereinteilung · Version {APP_VERSION}</p>
     </>
   );
 }

@@ -245,6 +245,14 @@ bekommen morgens eine Push-Erinnerung 30, 14, 7 und 1 Tag vorher, am Fälligkeit
 
 ## Updates
 
+**Versionen:** Die App zeigt ihre Version (z. B. **1.0.0**) im Benutzer-Menü, unter *Mein Konto* und in der Systemübersicht.
+Schema GROSS.MITTEL.KLEIN: kleines Update → 1.0.**1**, größere Änderung → 1.**1**.0, großes Release → **2**.0.0.
+Was sich geändert hat, steht in [CHANGELOG.md](CHANGELOG.md) und bei verfügbarem Update unter *Einstellungen → System*.
+Jede Version gibt es auch als eigenes Image (`ghcr.io/jndmnk/mitarbeitereinteilung:1.0.0`) – damit lässt sich in Unraid
+gezielt auf eine ältere Version zurückgehen (Repository-Feld anpassen, danach wieder `:latest`). Sicher ist das innerhalb
+derselben MITTEL-Version (z. B. 1.2.3 → 1.2.1); über eine MITTEL-Grenze hinweg nur mit der Datensicherung von vorher,
+weil dort Datenbank-Änderungen dazukommen können.
+
 Unraid → **Docker** → bei *Mitarbeitereinteilung* auf **apply update** klicken (oder „Check for Updates“).
 Datenbank-Änderungen werden beim Start automatisch übernommen. Vorher empfiehlt sich eine Datensicherung.
 

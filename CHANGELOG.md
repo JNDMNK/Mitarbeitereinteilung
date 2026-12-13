@@ -1,0 +1,17 @@
+# Änderungen
+
+Versionsnummern: **GROSS.MITTEL.KLEIN**
+
+- **KLEIN** (z. B. 1.0.0 → 1.0.1): kleines Update – Fehlerbehebung, Feinschliff, kleine Ergänzung
+- **MITTEL** (z. B. 1.0.3 → 1.1.0): größere Änderung – neue Funktion, Datenbank-Erweiterung
+- **GROSS** (z. B. 1.4.2 → 2.0.0): großes Release – grundlegende Umstellung
+
+Neueste Version oben. Die Einträge erscheinen bei einem verfügbaren Update unter *Einstellungen → System*.
+
+## 1.0.0 – 13.12.2026
+
+- Erste nummerierte Version: Anzeige „Version 1.0.0“ im Benutzer-Menü, unter *Mein Konto* und in der Systemübersicht
+- Update-Prüfung zeigt die neue Versionsnummer, die Art des Updates und was neu ist
+- Docker-Image zusätzlich mit Versionsnummer als Tag (z. B. `:1.0.0`) für gezieltes Zurückgehen
+- Bisheriger Stand: Planung mit Karten/Zeitleiste, Abwesenheiten, Verteilerbau, Nachrichten mit Push,
+  „Meine Einteilung“ (offline, eigene Einteilung anpassen), Wochenplan, Fahrzeug-Fristen, ERP-Import mit Abgleich

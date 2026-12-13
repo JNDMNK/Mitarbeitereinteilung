@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import type { AdminMenuItem } from "@/lib/navigation";
 import { api } from "@/lib/api-client";
+import { APP_VERSION } from "@/lib/version";
 
 /** Aufklappmenü in der Kopfzeile (schließt bei Klick daneben, Escape und Seitenwechsel) */
 function Dropdown({
@@ -151,6 +152,7 @@ export function UserMenu({ name, role }: { name: string; role: string }) {
                 <span aria-hidden>🚪</span> Abmelden
               </button>
             </li>
+            <li className="px-3 pt-1 text-xs text-muted">Version {APP_VERSION}</li>
           </ul>
         </>
       )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { APP_VERSION } from "@/lib/version";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -198,7 +199,7 @@ export function SystemDashboard({ status: s, ownUserId }: { status: SystemStatus
 
       {/* Ampel-Kacheln */}
       <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2 md:grid-cols-[repeat(4,minmax(0,1fr))] md:gap-3">
-        <Tile href="#server" tone={s.tones.server} title="Server" main={`läuft seit ${duration(s.server.uptimeSec)}`} sub={s.server.commit ? `Version ${s.server.commit.slice(0, 7)}` : "Version unbekannt"} />
+        <Tile href="#server" tone={s.tones.server} title="Server" main={`läuft seit ${duration(s.server.uptimeSec)}`} sub={`Version ${APP_VERSION}`} />
         <Tile
           href="#sicherung"
           tone={s.tones.backup}
@@ -238,7 +239,7 @@ export function SystemDashboard({ status: s, ownUserId }: { status: SystemStatus
           <Rows
             rows={[
               ["Läuft seit", `${duration(s.server.uptimeSec)} (gestartet ${formatDateTimeShort(new Date(s.server.startedAt).toISOString())})`],
-              ["Version", s.server.commit ? <span className="font-mono">{s.server.commit.slice(0, 7)}</span> : "unbekannt (ab dem nächsten Update sichtbar)"],
+              ["Version", <span key="v"><strong>{APP_VERSION}</strong>{s.server.commit && <span className="ml-2 font-mono text-xs text-muted">({s.server.commit.slice(0, 7)})</span>}</span>],
               ["Gebaut am", s.server.buildDate ? formatDateTimeShort(s.server.buildDate) : "–"],
               ["Node.js", s.server.node],
               ["Container", s.server.hostname],
@@ -558,13 +559,31 @@ function UpdateCard({ update, running, now }: { update: UpdateInfo; running: str
       {"latest" in update && (
         <Rows
           rows={[
-            ["Läuft", running ? <span className="font-mono">{running.slice(0, 7)}</span> : "–"],
-            ["Neueste", <span key="l" className="font-mono">{update.latest.sha.slice(0, 7)}</span>],
+            ["Läuft", <span key="r"><strong>{APP_VERSION}</strong>{running && <span className="ml-2 font-mono text-xs text-muted">({running.slice(0, 7)})</span>}</span>],
+            ["Neueste", <span key="l"><strong>{update.latest.version ?? "?"}</strong><span className="ml-2 font-mono text-xs text-muted">({update.latest.sha.slice(0, 7)})</span></span>],
             ["gebaut", `${formatDateTimeShort(update.latest.date)} (${ago(update.latest.date, now)})`],
             ["Letzte Änderung", <span key="m" className="font-normal">{update.latest.message || "–"}</span>],
             ["Geprüft", ago(update.checkedAt, now)],
           ]}
         />
+      )}
+      {update.state === "available" && update.latest.notes.length > 0 && (
+        <div className="mt-3 space-y-2">
+          <p className="text-sm font-semibold">Was ist neu?</p>
+          {update.latest.notes.map((n) => (
+            <div key={n.version} className="rounded-lg bg-slate-50 p-2 text-sm ring-1 ring-line">
+              <p className="font-semibold">
+                Version {n.version}
+                {n.title && <span className="font-normal text-muted"> · {n.title}</span>}
+              </p>
+              <ul className="ml-4 list-disc">
+                {n.items.map((it, i) => (
+                  <li key={i}>{it}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
       )}
       {update.state === "available" && <p className="mt-3 text-sm">In Unraid unter „Docker“ beim Container auf <strong>„Apply Update“</strong> klicken (vorher wird automatisch nichts gelöscht; eine Sicherung schadet nie).</p>}
     </Card>
