@@ -8,6 +8,11 @@ Versionsnummern: **GROSS.MITTEL.KLEIN**
 
 Neueste Version oben. Die Einträge erscheinen bei einem verfügbaren Update unter *Einstellungen → System*.
 
+## 1.0.2 – 15.12.2026
+
+- Planung, Ansicht „Zeitleiste“: Die Uhrzeiten-Leiste bleibt beim Herunterscrollen oben stehen, solange Fahrzeuge
+  zu sehen sind – auch am Handy beim seitlichen Wischen
+
 ## 1.0.1 – 15.12.2026
 
 - Bauzeiten: Im Meister-Filter lassen sich jetzt mehrere Meister gleichzeitig anhaken (auch „ohne Meister“);

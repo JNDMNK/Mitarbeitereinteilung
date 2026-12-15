@@ -75,6 +75,7 @@ export function TimelineDay({ day, data, idx, today, canEdit, ownEmployeeId, ope
 
   // Auf schmalen Bildschirmen zum Arbeitsbeginn scrollen
   const scrollRef = useRef<HTMLDivElement>(null);
+  const axisRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = scrollRef.current;
     if (!el || el.scrollWidth <= el.clientWidth) return;
@@ -82,6 +83,7 @@ export function TimelineDay({ day, data, idx, today, canEdit, ownEmployeeId, ope
     const trackWidth = el.scrollWidth - labelWidth;
     const target = Math.max(axis.startMin, data.settings.defaultStartMin - 60);
     el.scrollLeft = ((target - axis.startMin) / (axis.endMin - axis.startMin)) * trackWidth;
+    if (axisRef.current) axisRef.current.scrollLeft = el.scrollLeft;
   }, [axis, data.settings.defaultStartMin]);
 
   const absentIds = new Set(day.absent.map((a) => a.employee.id));
@@ -91,10 +93,14 @@ export function TimelineDay({ day, data, idx, today, canEdit, ownEmployeeId, ope
       <DayHeader day={day} today={today} canEdit={canEdit} open={open} sticky={false} />
       <AbsentBar day={day} ownEmployeeId={ownEmployeeId} open={open} idx={idx} canEdit={canEdit} />
 
-      <div ref={scrollRef} data-no-swipe className="overflow-x-auto rounded-xl bg-white shadow-sm ring-1 ring-line">
-        <div className="min-w-[860px]">
-          {/* Stundenachse */}
-          <div className="flex border-b border-line">
+      {/* Stundenachse: bleibt beim Herunterscrollen oben stehen (solange die Fahrzeuge sichtbar sind), waagerecht mit der Zeitleiste gekoppelt */}
+      <div>
+        <div
+          ref={axisRef}
+          aria-hidden
+          className="sticky top-[calc(3.5rem_+_env(safe-area-inset-top)_+_var(--plan-bar-h,0px))] z-[22] overflow-hidden rounded-t-xl bg-white shadow-sm ring-1 ring-line"
+        >
+          <div className="flex min-w-[860px] border-b border-line">
             <div className="sticky left-0 z-20 w-28 shrink-0 border-r border-line bg-white px-2 py-1 text-xs font-bold text-muted md:w-60">Fahrzeug</div>
             <div className="relative h-7 flex-1">
               {hours.map((h) => (
@@ -103,9 +109,21 @@ export function TimelineDay({ day, data, idx, today, canEdit, ownEmployeeId, ope
                   {h - axis.startMin >= 30 && axis.endMin - h >= 30 ? formatMinutes(h) : ""}
                 </span>
               ))}
+              {now !== null && now >= axis.startMin && now <= axis.endMin && (
+                <span className="absolute bottom-0 h-2 border-l-2 border-brand-600" style={{ left: `${toPercent(now, axis)}%` }} />
+              )}
             </div>
           </div>
-
+        </div>
+      <div
+        ref={scrollRef}
+        data-no-swipe
+        onScroll={(e) => {
+          if (axisRef.current) axisRef.current.scrollLeft = e.currentTarget.scrollLeft;
+        }}
+        className="overflow-x-auto rounded-b-xl bg-white shadow-sm ring-1 ring-line"
+      >
+        <div className="min-w-[860px]">
           {rows.map((r) => {
             const assignments = r.vd?.assignments ?? [];
             const slot = day.poolVehicles.find((p) => p.vehicle.id === r.vehicle.id) ?? day.sites.flatMap((g) => g.items).find((i) => i.vehicle.id === r.vehicle.id);
@@ -178,6 +196,7 @@ export function TimelineDay({ day, data, idx, today, canEdit, ownEmployeeId, ope
             );
           })}
         </div>
+      </div>
       </div>
 
       <RoomsBox day={day} idx={idx} canEdit={canEdit} ownEmployeeId={ownEmployeeId} open={open} />
