@@ -8,6 +8,11 @@ Versionsnummern: **GROSS.MITTEL.KLEIN**
 
 Neueste Version oben. Die Einträge erscheinen bei einem verfügbaren Update unter *Einstellungen → System*.
 
+## 1.0.1 – 15.12.2026
+
+- Bauzeiten: Im Meister-Filter lassen sich jetzt mehrere Meister gleichzeitig anhaken (auch „ohne Meister“);
+  die farbigen Meister-Knöpfe schalten einzeln dazu oder weg
+
 ## 1.0.0 – 13.12.2026
 
 - Erste nummerierte Version: Anzeige „Version 1.0.0“ im Benutzer-Menü, unter *Mein Konto* und in der Systemübersicht

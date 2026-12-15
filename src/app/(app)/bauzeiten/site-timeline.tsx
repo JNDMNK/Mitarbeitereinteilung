@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { GanttChart, GanttNav, STATUS_STYLE, StatusChips, type GanttItem, type MonthsOption } from "@/components/gantt";
 import { Dialog } from "@/components/ui/dialog";
 import { api, ApiClientError } from "@/lib/api-client";
@@ -41,8 +41,25 @@ export function SiteTimeline({ sites, managers = [], from, to, months, today }: 
   const [query, setQuery] = useState("");
   const [showAdHoc, setShowAdHoc] = useState(true);
   const [selected, setSelected] = useState<string | null>(null);
-  /** "" = alle, "none" = ohne Meister, sonst Meister-ID */
-  const [manager, setManager] = useState("");
+  /** gewählte Meister (leer = alle), "none" = ohne Meister */
+  const [picked, setPicked] = useState<string[]>([]);
+  const toggle = (id: string) => setPicked((v) => (v.includes(id) ? v.filter((x) => x !== id) : [...v, id]));
+  const menuRef = useRef<HTMLDetailsElement>(null);
+  // Aufklappmenü: Klick daneben oder Esc schließt es
+  useEffect(() => {
+    const close = (t: EventTarget | null) => {
+      const d = menuRef.current;
+      if (d?.open && !(t instanceof Node && d.contains(t))) d.open = false;
+    };
+    const onPointer = (e: PointerEvent) => close(e.target);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close(null);
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, []);
   const managerName = new Map(managers.map((m) => [m.id, m.name]));
   // Legende: nur Meister, die im Bereich Baustellen haben
   const managerCounts = new Map<string, number>();
@@ -60,7 +77,7 @@ export function SiteTimeline({ sites, managers = [], from, to, months, today }: 
       (s) =>
         shown[asStatus(s.status)] &&
         (showAdHoc || !s.adHoc) &&
-        (!manager || (manager === "none" ? !s.managerId : s.managerId === manager)) &&
+        (picked.length === 0 || picked.includes(s.managerId ?? "none")) &&
         (!q || [s.name, s.customer, s.address, s.orderNumber].some((v) => v?.toLowerCase().includes(q))),
     )
     .map((s) => ({
@@ -96,20 +113,34 @@ export function SiteTimeline({ sites, managers = [], from, to, months, today }: 
             freie Einträge
           </label>
           {legend.length > 0 && (
-            <select
-              value={manager}
-              onChange={(e) => setManager(e.target.value)}
-              aria-label="Nach Meister filtern"
-              className={`min-h-10 rounded-lg border px-2 text-sm font-semibold ${manager ? "border-brand-600 bg-brand-50 text-brand-800" : "border-line bg-white"}`}
-            >
-              <option value="">👷 alle Meister</option>
-              {legend.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name} ({managerCounts.get(m.id)})
-                </option>
-              ))}
-              {managerCounts.has("none") && <option value="none">ohne Meister ({managerCounts.get("none")})</option>}
-            </select>
+            <details ref={menuRef} className="relative">
+              <summary
+                className={`flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg border px-3 text-sm font-semibold ${picked.length ? "border-brand-600 bg-brand-50 text-brand-800" : "border-line bg-white hover:bg-slate-50"}`}
+                aria-label="Nach Meister filtern"
+              >
+                👷 {picked.length === 0 ? "alle Meister" : picked.length === 1 ? (picked[0] === "none" ? "ohne Meister" : managerName.get(picked[0])) : `${picked.length} Meister`} ▾
+              </summary>
+              <div className="absolute left-0 z-40 mt-1 w-72 max-w-[calc(100vw-2rem)] rounded-xl bg-white p-2 shadow-xl ring-1 ring-line">
+                <p className="px-2 pb-1 text-xs text-muted">Mehrere anhaken: zeigt die Baustellen aller gewählten Meister.</p>
+                {[...legend, ...(managerCounts.has("none") ? [{ id: "none", name: "ohne Meister", color: null }] : [])].map((m) => (
+                  <label key={m.id} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-2 hover:bg-slate-50">
+                    <input type="checkbox" className="size-5 accent-brand-600" checked={picked.includes(m.id)} onChange={() => toggle(m.id)} />
+                    <span
+                      className={`size-4 shrink-0 rounded-full ring-1 ring-black/10 ${m.color ? "" : "bg-[repeating-linear-gradient(45deg,#e2e8f0_0_3px,#fff_3px_6px)]"}`}
+                      style={m.color ? { backgroundColor: m.color } : undefined}
+                      aria-hidden
+                    />
+                    <span className={`flex-1 ${m.id === "none" ? "text-muted italic" : ""}`}>{m.name}</span>
+                    <span className="text-xs text-muted">{managerCounts.get(m.id)}</span>
+                  </label>
+                ))}
+                {picked.length > 0 && (
+                  <button type="button" onClick={() => setPicked([])} className="mt-1 min-h-10 w-full rounded-lg border border-line text-sm font-semibold hover:bg-slate-50">
+                    Alle Meister zeigen
+                  </button>
+                )}
+              </div>
+            </details>
           )}
           <span className="ml-auto hidden items-center gap-1.5 text-xs text-muted md:flex">
             <span className="inline-block size-2 rounded-full bg-ink" aria-hidden /> eingeteilt
@@ -123,9 +154,9 @@ export function SiteTimeline({ sites, managers = [], from, to, months, today }: 
               <button
                 key={m.id}
                 type="button"
-                aria-pressed={manager === m.id}
-                onClick={() => setManager((v) => (v === m.id ? "" : m.id))}
-                className={`flex min-h-9 items-center gap-1.5 rounded-full px-2.5 ring-1 ${manager === m.id ? "bg-slate-100 font-semibold ring-ink" : "bg-white ring-line hover:bg-slate-50"}`}
+                aria-pressed={picked.includes(m.id)}
+                onClick={() => toggle(m.id)}
+                className={`flex min-h-9 items-center gap-1.5 rounded-full px-2.5 ring-1 ${picked.includes(m.id) ? "bg-slate-100 font-semibold ring-ink" : "bg-white ring-line hover:bg-slate-50"}`}
               >
                 <span className="size-3 rounded-full ring-1 ring-black/10" style={{ backgroundColor: m.color ?? "#cbd5e1" }} aria-hidden />
                 {m.name}
