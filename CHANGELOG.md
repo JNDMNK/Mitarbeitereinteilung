@@ -8,6 +8,12 @@ Versionsnummern: **GROSS.MITTEL.KLEIN**
 
 Neueste Version oben. Die Einträge erscheinen bei einem verfügbaren Update unter *Einstellungen → System*.
 
+## 1.0.3 – 18.12.2026
+
+- Handy: Die Aufklappmenüs in der Planung (Tage, Abteilungen, Meister) und bei Bauzeiten (Meister) ragen nicht mehr
+  über den Bildschirmrand, sondern öffnen in voller Breite unter der Leiste; lange Listen lassen sich scrollen
+- Druckansicht am Handy: Logo ragt nicht mehr über den Rand
+
 ## 1.0.2 – 15.12.2026
 
 - Planung, Ansicht „Zeitleiste“: Die Uhrzeiten-Leiste bleibt beim Herunterscrollen oben stehen, solange Fahrzeuge

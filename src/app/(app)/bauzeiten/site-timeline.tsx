@@ -96,7 +96,7 @@ export function SiteTimeline({ sites, managers = [], from, to, months, today }: 
   return (
     <div className="space-y-3">
       {/* Steuerleiste */}
-      <div className="flex flex-wrap items-center gap-2 rounded-xl bg-white p-2 shadow-sm ring-1 ring-line md:p-3">
+      <div className="relative flex flex-wrap items-center gap-2 rounded-xl bg-white p-2 shadow-sm ring-1 ring-line md:p-3">
         <GanttNav basePath="/bauzeiten" from={from} to={to} months={months} today={today} />
         <input
           type="search"
@@ -113,14 +113,14 @@ export function SiteTimeline({ sites, managers = [], from, to, months, today }: 
             freie Einträge
           </label>
           {legend.length > 0 && (
-            <details ref={menuRef} className="relative">
+            <details ref={menuRef} className="sm:relative">
               <summary
                 className={`flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg border px-3 text-sm font-semibold ${picked.length ? "border-brand-600 bg-brand-50 text-brand-800" : "border-line bg-white hover:bg-slate-50"}`}
                 aria-label="Nach Meister filtern"
               >
                 👷 {picked.length === 0 ? "alle Meister" : picked.length === 1 ? (picked[0] === "none" ? "ohne Meister" : managerName.get(picked[0])) : `${picked.length} Meister`} ▾
               </summary>
-              <div className="absolute left-0 z-40 mt-1 w-72 max-w-[calc(100vw-2rem)] rounded-xl bg-white p-2 shadow-xl ring-1 ring-line">
+              <div className="absolute inset-x-2 top-full z-40 mt-1 max-h-[60dvh] overflow-y-auto rounded-xl bg-white p-2 shadow-xl ring-1 ring-line sm:inset-x-auto sm:top-auto sm:left-0 sm:w-72">
                 <p className="px-2 pb-1 text-xs text-muted">Mehrere anhaken: zeigt die Baustellen aller gewählten Meister.</p>
                 {[...legend, ...(managerCounts.has("none") ? [{ id: "none", name: "ohne Meister", color: null }] : [])].map((m) => (
                   <label key={m.id} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-2 hover:bg-slate-50">

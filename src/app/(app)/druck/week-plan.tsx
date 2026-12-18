@@ -64,7 +64,7 @@ export function WeekPlan({
   return (
     <section className="print-landscape mb-8 rounded-xl bg-white p-4 text-[11px] leading-snug text-black shadow-sm ring-1 ring-line print:mb-0 print:rounded-none print:p-0 print:shadow-none print:ring-0">
       <header className="mb-2 flex items-start justify-between gap-4 border-b-2 border-black pb-1">
-        <div>
+        <div className="min-w-0">
           <p className="text-xs">{company}</p>
           <h1 className="text-xl font-bold">
             Wochenplan KW {isoWeek(first)} · {formatDate(first)} – {formatDate(last)}
@@ -74,7 +74,7 @@ export function WeekPlan({
             {hiddenNames.length > 0 && ` · ohne Abteilung(en): ${hiddenNames.join(", ")}`} · Änderungen möglich – aktuell immer in der App
           </p>
         </div>
-        {logo && <img src={logo} alt="" className="max-h-12 max-w-36 object-contain" />}
+        {logo && <img src={logo} alt="" className="max-h-12 w-24 min-w-0 shrink-0 object-contain sm:w-36" />}
       </header>
       <div className="overflow-x-auto print:overflow-visible">
         <table className="w-full table-fixed border-collapse">

@@ -106,7 +106,7 @@ function PrintDay({
   return (
     <section className="print-page mb-8 rounded-xl bg-white p-6 text-[13px] text-black shadow-sm ring-1 ring-line print:mb-0 print:rounded-none print:p-0 print:shadow-none print:ring-0">
       <header className="mb-4 flex items-start justify-between gap-4 border-b-2 border-black pb-2">
-        <div>
+        <div className="min-w-0">
           <p className="text-sm">{company}</p>
           <h1 className="text-2xl font-bold">Tageseinteilung {formatDayLong(day.date)} · KW {isoWeek(day.date)}
             {holidayName(day.date) ? ` · ${holidayName(day.date)}` : ""}
@@ -116,7 +116,7 @@ function PrintDay({
           </p>
           {hiddenNames.length > 0 && <p className="text-xs font-semibold">Ohne Abteilung(en): {hiddenNames.join(", ")}</p>}
         </div>
-        {logo && <img src={logo} alt="" className="max-h-14 max-w-40 object-contain" />}
+        {logo && <img src={logo} alt="" className="max-h-14 w-24 min-w-0 shrink-0 object-contain sm:w-40" />}
       </header>
 
       {day.sites.length === 0 ? (
