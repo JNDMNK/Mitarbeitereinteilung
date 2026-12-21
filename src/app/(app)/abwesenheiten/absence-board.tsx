@@ -49,7 +49,7 @@ type Outage = OutageValue & { vehicle: { id: string; licensePlate: string; name:
 type OutageDialog = { vehicle: VehicleRow; outage: Outage | null; start?: string; end?: string } | null;
 /** Fahrzeug-Zeilen nutzen dieselbe Auswahl-Logik; Schlüssel "veh:<id>" */
 const VEH = "veh:";
-type DialogState = { kind: "create"; employeeId: string | null; start: string; end: string } | { kind: "edit"; absence: Absence } | null;
+type DialogState = { kind: "create"; employeeId: string | null; start: string; end: string } | { kind: "edit"; absence: Absence; day?: string } | null;
 
 export function AbsenceBoard(props: {
   from: string;
@@ -228,7 +228,7 @@ export function AbsenceBoard(props: {
   function onCellClick(e: React.MouseEvent, employee: Employee, day: string, pointerType: string) {
     const existing = byCell.get(employee.id)?.get(day);
     if (existing) {
-      if (canEdit) setDialog({ kind: "edit", absence: existing });
+      if (canEdit) setDialog({ kind: "edit", absence: existing, day });
       return;
     }
     if (!canEdit || !employee.active || !inPeriod(employee, day) || pointerType === "mouse") return;
@@ -776,6 +776,9 @@ function AbsenceForm({
       <Field label="Notiz (optional)">
         <Input name="note" defaultValue={editing?.note ?? ""} maxLength={300} />
       </Field>
+      {editing && editing.startDate < editing.endDate && state.kind === "edit" && (
+        <RemoveDays absence={editing} day={state.day} busy={form.busy} run={form.run} onDone={onDone} />
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
         {editing ? (
           <Button
@@ -802,6 +805,62 @@ function AbsenceForm({
         </div>
       </div>
     </form>
+  );
+}
+
+/** Einzelne Tage (z. B. einen Tag mitten im Urlaub) herausnehmen – die Abwesenheit wird dabei geteilt */
+function RemoveDays({
+  absence,
+  day,
+  busy,
+  run,
+  onDone,
+}: {
+  absence: Absence;
+  day?: string;
+  busy: boolean;
+  run: ReturnType<typeof useSave>["run"];
+  onDone: (msg: string, warnings: string[]) => void;
+}) {
+  const initial = day && day >= absence.startDate && day <= absence.endDate ? day : absence.startDate;
+  const [from, setFrom] = useState(initial);
+  const [to, setTo] = useState(initial);
+  const single = from === to;
+  async function remove() {
+    let message = "";
+    const ok = await run(async () => {
+      const res = await api<{ message: string }>(`/api/absences/${absence.id}/remove-days`, { body: { version: absence.version, from, to } });
+      message = res.message;
+    }, "");
+    if (ok) onDone(message, []);
+  }
+  return (
+    <details className="rounded-lg border-2 border-line p-3" open={!!day}>
+      <summary className="cursor-pointer font-bold">✂️ Einzelne Tage herausnehmen</summary>
+      <p className="mt-1 text-sm text-muted">
+        Z. B. wenn der Mitarbeiter mitten im Urlaub doch arbeitet. Die Abwesenheit wird dabei automatisch in zwei Teile geteilt.
+      </p>
+      <div className="mt-2 grid grid-cols-2 items-end gap-3">
+        <Field label="von">
+          <Input
+            type="date"
+            value={from}
+            min={absence.startDate}
+            max={absence.endDate}
+            onChange={(e) => {
+              setFrom(e.target.value);
+              if (e.target.value > to) setTo(e.target.value);
+            }}
+          />
+        </Field>
+        <Field label="bis (einschließlich)">
+          <Input type="date" value={to} min={from} max={absence.endDate} onChange={(e) => setTo(e.target.value)} />
+        </Field>
+      </div>
+      <Button variant="secondary" className="mt-3 w-full" disabled={busy || !from || !to || from > to} onClick={remove}>
+        {single ? `Nur ${formatDayLong(from)} herausnehmen` : `${formatRange(from, to)} herausnehmen`}
+      </Button>
+    </details>
   );
 }
 

@@ -199,6 +199,10 @@ export const absenceBulkSchema = absenceRefine(
 );
 export const absenceUpdateSchema = absenceRefine(absenceBase.omit({ employeeId: true }).partial().extend({ version }));
 export const absenceDeleteSchema = z.object({ version });
+/** Einzelne Tage aus einer Abwesenheit herausnehmen (z. B. ein Tag mitten im Urlaub) */
+export const absenceRemoveDaysSchema = z
+  .object({ version, from: isoDate, to: isoDate })
+  .refine((v) => v.from <= v.to, { message: "Das Ende darf nicht vor dem Beginn liegen.", path: ["to"] });
 export const versionSchema = z.object({ version });
 export const absenceQuerySchema = z.object({ from: isoDate, to: isoDate });
 

@@ -1,7 +1,8 @@
 import "server-only";
 import type { z } from "zod";
 import { diffDays, formatDate, formatRange, todayIso } from "@/lib/dates";
-import type { absenceBulkSchema, absenceCreateSchema, absenceUpdateSchema } from "@/lib/masterdata-schemas";
+import type { absenceBulkSchema, absenceCreateSchema, absenceRemoveDaysSchema, absenceUpdateSchema } from "@/lib/masterdata-schemas";
+import { removeDaysFromRange } from "@/lib/absence-split";
 import { audit } from "../audit";
 import { publishChange } from "../events";
 import { sendPush, usersOfEmployees } from "../push/push";
@@ -254,4 +255,54 @@ export async function deleteAbsence(actorId: string, id: string, version: number
   publishChange({ scope: "absences", userId: actorId });
   notifyAbsence(actorId, [result.employeeId], result.endDate, `Gelöscht: ${result.type.name} ${formatRange(result.startDate, result.endDate)}`);
   return result;
+}
+
+/**
+ * Tage [from, to] aus einer Abwesenheit herausnehmen.
+ * Am Rand wird gekürzt, in der Mitte wird die Abwesenheit in zwei Teile aufgeteilt
+ * (gleiche Art, Notiz und Fahrzeug-Einstellung); bleibt nichts übrig, wird sie gelöscht.
+ */
+export async function removeAbsenceDays(actorId: string, id: string, input: z.infer<typeof absenceRemoveDaysSchema>) {
+  const { version, from, to } = input;
+  const result = await db.$transaction(async (tx) => {
+    const cur = await tx.absence.findUnique({ where: { id }, include: { type: true, employee: true } });
+    if (!cur) throw notFound("Abwesenheit nicht gefunden (evtl. bereits gelöscht).");
+    if (to < cur.startDate || from > cur.endDate)
+      throw badRequest(`Die gewählten Tage liegen nicht in dieser Abwesenheit (${formatRange(cur.startDate, cur.endDate)}).`);
+    const parts = removeDaysFromRange(cur.startDate, cur.endDate, from, to);
+    const removedFrom = from < cur.startDate ? cur.startDate : from;
+    const removedTo = to > cur.endDate ? cur.endDate : to;
+    const name = `${cur.employee.firstName} ${cur.employee.lastName}`;
+
+    if (parts.length === 0) {
+      const res = await tx.absence.deleteMany({ where: { id, version } });
+      if (res.count !== 1) throw conflict();
+    } else {
+      const [first, second] = parts;
+      const res = await tx.absence.updateMany({ where: { id, version }, data: { ...first, version: { increment: 1 } } });
+      if (res.count !== 1) throw conflict();
+      if (second) {
+        await tx.absence.create({
+          data: { employeeId: cur.employeeId, typeId: cur.typeId, note: cur.note, withVehicle: cur.withVehicle, ...second },
+        });
+      }
+    }
+    const rest = parts.map((p) => formatRange(p.startDate, p.endDate)).join(" und ");
+    await audit(tx, {
+      userId: actorId,
+      action: "absence.update",
+      entityType: "Absence",
+      entityId: id,
+      date: removedFrom,
+      summary: `${cur.type.name} von ${name}: ${formatRange(removedFrom, removedTo)} herausgenommen (${rest ? `bleibt ${rest}` : "Abwesenheit gelöscht"})`,
+    });
+    return { cur, parts, removedFrom, removedTo, rest };
+  });
+  publishChange({ scope: "absences", userId: actorId });
+  const { cur, removedFrom, removedTo, rest } = result;
+  notifyAbsence(actorId, [cur.employeeId], cur.endDate, `${cur.type.name}: ${formatRange(removedFrom, removedTo)} entfällt${rest ? ` – bleibt ${rest}` : ""}`);
+  return {
+    message: `${formatRange(removedFrom, removedTo)} herausgenommen.${rest ? ` ${cur.type.name} bleibt ${rest}.` : " Abwesenheit gelöscht."}`,
+    parts: result.parts,
+  };
 }

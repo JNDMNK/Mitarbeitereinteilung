@@ -8,6 +8,10 @@ Versionsnummern: **GROSS.MITTEL.KLEIN**
 
 Neueste Version oben. Die Einträge erscheinen bei einem verfügbaren Update unter *Einstellungen → System*.
 
+## 1.1.0 – 21.12.2026
+
+- Abwesenheiten: Einzelne Tage lassen sich jetzt aus einer Abwesenheit herausnehmen (z. B. ein Arbeitstag mitten im zweiwöchigen Urlaub). Einfach im Kalender auf den Tag tippen → „✂️ Einzelne Tage herausnehmen“. Der Urlaub wird automatisch in zwei Teile geteilt, der Mitarbeiter bekommt eine Push-Nachricht.
+
 ## 1.0.3 – 18.12.2026
 
 - Handy: Die Aufklappmenüs in der Planung (Tage, Abteilungen, Meister) und bei Bauzeiten (Meister) ragen nicht mehr
