@@ -6,6 +6,7 @@ import { UserMenu } from "@/components/header-menus";
 import { MainContainer } from "@/components/main-container";
 import { ADMIN_MENU, NAV_ITEMS } from "@/lib/navigation";
 import { canSeeDistributions } from "@/lib/distributions";
+import { canSeeDrawings } from "@/lib/drawings";
 import { can, ROLE_LABELS } from "@/lib/roles";
 import { db } from "@/server/db";
 import { requirePageSession } from "@/server/page-auth";
@@ -23,6 +24,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       can(user.role, i.permission) &&
       (i.href !== "/meine-einteilung" || (user.employeeId && user.employee?.showMyPlanning !== false)) &&
       (i.feature !== "distributions" || canSeeDistributions(user)) &&
+      (i.feature !== "drawings" || canSeeDrawings(user)) &&
       // nur für Meister (verknüpfter Mitarbeiter mit Ausbildungsstand Meister)
       (i.feature !== "manager" || user.employee?.qualification === "MEISTER"),
   );

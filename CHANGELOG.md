@@ -8,6 +8,13 @@ Versionsnummern: **GROSS.MITTEL.KLEIN**
 
 Neueste Version oben. Die Einträge erscheinen bei einem verfügbaren Update unter *Einstellungen → System*.
 
+## 1.2.0 – 22.12.2026
+
+- Neu: Reiter **Zeichnerin**. Meister (und Admins) mit Freigabe legen dort Aufträge für die Zeichnerin an: Projekt-Nummer, was zu tun ist, bis wann, wie wichtig (niedrig bis dringend) und optional der Pfad, wo die Datei gespeichert ist. Die Zeichnerin sieht alle Aufträge, setzt den Status (offen → in Arbeit → erledigt) und kann eine Notiz ergänzen.
+- Aufträge werden nie gelöscht, sondern „zurückgezogen“ und können wieder aktiviert werden.
+- Freigabe pro Benutzer unter Stammdaten → Benutzer („📐 Zeichner-Aufträge“: Aufträge erteilen oder Zeichnerin).
+- Menüleiste (Computer): Verteilerbau und Zeichnerin stehen gemeinsam im Aufklappmenü „Aufträge ▾“. Wer nur einen der beiden sieht, bekommt weiterhin einen normalen Menüpunkt.
+
 ## 1.1.0 – 21.12.2026
 
 - Abwesenheiten: Einzelne Tage lassen sich jetzt aus einer Abwesenheit herausnehmen (z. B. ein Arbeitstag mitten im zweiwöchigen Urlaub). Einfach im Kalender auf den Tag tippen → „✂️ Einzelne Tage herausnehmen“. Der Urlaub wird automatisch in zwei Teile geteilt, der Mitarbeiter bekommt eine Push-Nachricht.

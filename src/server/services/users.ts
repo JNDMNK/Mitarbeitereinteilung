@@ -1,5 +1,6 @@
 import "server-only";
 import type { z } from "zod";
+import { DRAWING_ACCESS_LABELS } from "@/lib/drawings";
 import { ROLE_LABELS, type Role } from "@/lib/roles";
 import type { createUserSchema, updateUserSchema } from "@/lib/validation";
 import { audit } from "../audit";
@@ -18,6 +19,7 @@ export const userListSelect = {
   lockedUntil: true,
   mustChangePassword: true,
   distributionAccess: true,
+  drawingAccess: true,
   selfPlanning: true,
   version: true,
   employeeId: true,
@@ -60,6 +62,7 @@ export async function createUser(actorId: string, input: z.infer<typeof createUs
         employeeId: input.employeeId ?? null,
         mustChangePassword: false,
         distributionAccess: input.distributionAccess,
+        drawingAccess: input.drawingAccess,
         selfPlanning: input.role === "EMPLOYEE" && input.selfPlanning,
       },
       select: userListSelect,
@@ -103,6 +106,7 @@ export async function updateUser(actorId: string, userId: string, input: z.infer
         employeeId,
         active,
         ...(input.distributionAccess !== undefined ? { distributionAccess: input.distributionAccess } : {}),
+        ...(input.drawingAccess !== undefined ? { drawingAccess: input.drawingAccess } : {}),
         // nur für Mitarbeiter sinnvoll; bei Rollenwechsel zurücksetzen
         ...(role !== "EMPLOYEE" ? { selfPlanning: false } : input.selfPlanning !== undefined ? { selfPlanning: input.selfPlanning } : {}),
         version: { increment: 1 },
@@ -118,6 +122,8 @@ export async function updateUser(actorId: string, userId: string, input: z.infer
     if (active !== current.active) changes.push(active ? "aktiviert" : "deaktiviert");
     if (input.distributionAccess !== undefined && input.distributionAccess !== current.distributionAccess)
       changes.push(input.distributionAccess ? "Verteilerbau freigegeben" : "Verteilerbau entzogen");
+    if (input.drawingAccess !== undefined && input.drawingAccess !== current.drawingAccess)
+      changes.push(`Zeichner-Aufträge → ${DRAWING_ACCESS_LABELS[input.drawingAccess]}`);
     if (role === "EMPLOYEE" && input.selfPlanning !== undefined && input.selfPlanning !== current.selfPlanning)
       changes.push(input.selfPlanning ? "darf eigene Einteilung anpassen" : "eigene Einteilung anpassen entzogen");
     await audit(tx, {

@@ -38,6 +38,7 @@ export type SessionUser = {
   hideWeekends: boolean;
   hideHolidays: boolean;
   distributionAccess: boolean;
+  drawingAccess: string;
   selfPlanning: boolean;
   planningView: string;
   hiddenDepartments: string[];
@@ -120,6 +121,7 @@ export const getSession = cache(async (): Promise<CurrentSession | null> => {
       hideWeekends: u.hideWeekends,
       hideHolidays: u.hideHolidays,
       distributionAccess: u.distributionAccess,
+      drawingAccess: u.drawingAccess,
       selfPlanning: u.selfPlanning,
       planningView: u.planningView,
       hiddenDepartments: u.hiddenDepartments.split(",").filter(Boolean),

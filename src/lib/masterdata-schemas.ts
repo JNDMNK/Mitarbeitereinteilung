@@ -246,3 +246,16 @@ const distributionRefine = <T extends { startDate?: string | null; endDate?: str
   s.refine((v) => !v.startDate || !v.endDate || v.startDate <= v.endDate, { message: "Das Ende darf nicht vor dem Beginn liegen.", path: ["endDate"] });
 export const distributionCreateSchema = distributionRefine(distributionBase);
 export const distributionUpdateSchema = distributionRefine(patchable(distributionBase).extend({ version }));
+
+// --- Zeichner-Aufträge -----------------------------------------------------
+const drawingBase = z.object({
+  projectNumber: z.string().trim().min(1, "Bitte die Projekt-Nummer angeben.").max(50),
+  title: z.string().trim().min(1, "Bitte angeben, was zu tun ist.").max(300),
+  dueDate: optionalDate,
+  priority: z.enum(["LOW", "NORMAL", "HIGH", "URGENT"]).default("NORMAL"),
+  status: z.enum(["OPEN", "IN_PROGRESS", "DONE"]).default("OPEN"),
+  filePath: optionalText(500),
+  note: optionalText(1000),
+});
+export const drawingCreateSchema = drawingBase;
+export const drawingUpdateSchema = patchable(drawingBase).extend({ version, active: z.boolean().optional() });

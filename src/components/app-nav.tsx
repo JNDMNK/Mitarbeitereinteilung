@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { AdminMenuItem, NavItem } from "@/lib/navigation";
-import { AdminMenu } from "./header-menus";
+import { AdminMenu, GroupMenu } from "./header-menus";
 
 function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(href + "/");
@@ -24,9 +24,12 @@ export function DesktopNav({ items, badges = {}, adminMenu = [] }: { items: NavI
   const pathname = usePathname();
   // mehrere Verwaltungs-Bereiche → zusammen unter „Verwaltung ▾“
   const adminCount = items.filter((i) => i.admin).length;
+  // mehrere Auftrags-Bereiche (Verteilerbau, Zeichnerin) → zusammen unter „Aufträge ▾“
+  const orders = items.filter((i) => i.group === "orders");
+  const grouped = orders.length > 1;
   return (
     <nav className="hidden shrink-0 items-center gap-0.5 md:flex xl:gap-1" aria-label="Hauptnavigation">
-      {items.filter((i) => !i.desktopIcon && !(i.admin && adminCount > 1)).map((item) => (
+      {items.filter((i) => !i.desktopIcon && !(i.admin && adminCount > 1) && !(grouped && i.group === "orders")).map((item) => (
         <Link
           key={item.href}
           href={item.href}
@@ -40,6 +43,7 @@ export function DesktopNav({ items, badges = {}, adminMenu = [] }: { items: NavI
           <Badge n={badges[item.href]} className="ml-1 ring-0" />
         </Link>
       ))}
+      {grouped && <GroupMenu label="Aufträge" items={orders.map((i) => ({ href: i.href, label: i.label, icon: i.icon }))} />}
       {adminCount > 1 && <AdminMenu items={adminMenu} />}
     </nav>
   );
@@ -70,7 +74,7 @@ export function DesktopIconLinks({ items, badges = {} }: { items: NavItem[]; bad
 }
 
 /** Reihenfolge, in der Bereiche einen festen Platz unten bekommen (der Rest landet unter „Mehr“) */
-const MOBILE_PRIORITY = ["/meine-einteilung", "/meine-baustellen", "/planung", "/nachrichten", "/abwesenheiten", "/stammdaten", "/verteilerbau", "/bauzeiten", "/einstellungen", "/konto"];
+const MOBILE_PRIORITY = ["/meine-einteilung", "/meine-baustellen", "/planung", "/nachrichten", "/abwesenheiten", "/stammdaten", "/verteilerbau", "/zeichnerin", "/bauzeiten", "/einstellungen", "/konto"];
 const MAX_TABS = 5;
 
 /** Untere Tab-Leiste auf dem Smartphone: höchstens 5 große Tabs, weitere Bereiche unter „Mehr“ */

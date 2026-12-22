@@ -94,6 +94,36 @@ export function AdminMenu({ items }: { items: AdminMenuItem[] }) {
   );
 }
 
+/** Aufklappmenü für zusammengehörende Bereiche, z. B. „Aufträge ▾“ (Verteilerbau, Zeichnerin) */
+export function GroupMenu({ label, items }: { label: string; items: { href: string; label: string; icon: string }[] }) {
+  const pathname = usePathname();
+  const best = items.filter((i) => pathname === i.href || pathname.startsWith(i.href + "/"))[0];
+  return (
+    <Dropdown
+      key={pathname}
+      button={
+        <>
+          {label} <span aria-hidden className="text-xs">▾</span>
+        </>
+      }
+      buttonClass={`rounded-lg px-1.5 py-2 text-[15px] font-semibold whitespace-nowrap lg:px-2 xl:px-3 xl:text-base ${best ? "bg-white/20 text-white" : "text-white/85 hover:bg-white/10 hover:text-white"}`}
+    >
+      {(close) => (
+        <ul>
+          {items.map((i) => (
+            <li key={i.href}>
+              <Link href={i.href} onClick={close} aria-current={best?.href === i.href ? "page" : undefined} className={itemClass(best?.href === i.href)}>
+                <span aria-hidden>{i.icon}</span>
+                {i.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Dropdown>
+  );
+}
+
 function initials(name: string) {
   const parts = name.trim().split(/\s+/);
   return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? "") : "")).toUpperCase() || "?";

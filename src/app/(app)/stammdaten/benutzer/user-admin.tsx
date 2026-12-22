@@ -6,6 +6,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input, Select } from "@/components/ui/field";
+import { DRAWING_ACCESS, DRAWING_ACCESS_LABELS } from "@/lib/drawings";
 import { api, ApiClientError } from "@/lib/api-client";
 import { PASSWORD_MIN_LENGTH } from "@/lib/constants";
 import { ROLE_LABELS, ROLES, type Role } from "@/lib/roles";
@@ -20,6 +21,7 @@ type UserRow = {
   lockedUntil: string | null;
   mustChangePassword: boolean;
   distributionAccess: boolean;
+  drawingAccess: string;
   selfPlanning: boolean;
   version: number;
   employeeId: string | null;
@@ -114,6 +116,9 @@ export function UserAdmin({ users, employees, currentUserId }: { users: UserRow[
                 {u.distributionAccess && (u.role === "PLANNER" || u.role === "EMPLOYEE") && (
                   <span className="rounded-full bg-cyan-100 px-2 py-0.5 text-sm font-semibold text-cyan-900">⚡ Verteilerbau</span>
                 )}
+                {u.drawingAccess !== "NONE" && (u.role === "PLANNER" || u.role === "EMPLOYEE") && (
+                  <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-sm font-semibold text-indigo-900">📐 {u.drawingAccess === "DRAWER" ? "Zeichnerin" : "Aufträge erteilen"}</span>
+                )}
                 {u.selfPlanning && u.role === "EMPLOYEE" && <span className="rounded-full bg-green-100 px-2 py-0.5 text-sm font-semibold text-green-900">✏️ eigene Einteilung</span>}
               </div>
               <div className="text-sm text-muted">
@@ -184,6 +189,7 @@ function UserForm({
 }) {
   const [role, setRole] = useState<Role>((user?.role as Role) ?? "EMPLOYEE");
   const [distributionAccess, setDistributionAccess] = useState(user?.distributionAccess ?? false);
+  const [drawingAccess, setDrawingAccess] = useState(user?.drawingAccess ?? "NONE");
   const [selfPlanning, setSelfPlanning] = useState(user?.selfPlanning ?? false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -199,7 +205,7 @@ function UserForm({
       if (user) {
         await api(`/api/users/${user.id}`, {
           method: "PATCH",
-          body: { version: user.version, username: f.get("username"), initials: f.get("initials") || null, role, employeeId, distributionAccess, selfPlanning },
+          body: { version: user.version, username: f.get("username"), initials: f.get("initials") || null, role, employeeId, distributionAccess, drawingAccess, selfPlanning },
         });
         onDone(`Benutzer "${f.get("username")}" gespeichert.`);
       } else {
@@ -211,6 +217,7 @@ function UserForm({
             role,
             employeeId,
             distributionAccess,
+            drawingAccess,
             selfPlanning,
           },
         });
@@ -275,6 +282,17 @@ function UserForm({
             </span>
           </span>
         </label>
+      )}
+      {(role === "PLANNER" || role === "EMPLOYEE") && (
+        <Field label="📐 Zeichner-Aufträge" hint="Aufträge erteilen: Meister legen Aufträge für die Zeichnerin an und ändern sie. Zeichnerin: sieht alle Aufträge und setzt Status und Notiz.">
+          <Select value={drawingAccess} onChange={(e) => setDrawingAccess(e.target.value)}>
+            {DRAWING_ACCESS.map((a) => (
+              <option key={a} value={a}>
+                {DRAWING_ACCESS_LABELS[a]}
+              </option>
+            ))}
+          </Select>
+        </Field>
       )}
       {role === "EMPLOYEE" && (
         <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-line p-3">

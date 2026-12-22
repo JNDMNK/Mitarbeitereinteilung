@@ -51,6 +51,9 @@ model User {
   hideHolidays     Boolean   @default(false)
   /// darf den Verteilerbau sehen (Mitarbeiter: Status ändern, Einteiler: auch anlegen/bearbeiten)
   distributionAccess Boolean @default(false)
+  /// Zeichner-Aufträge: "NONE" | "ORDERER" (Auftraggeber, z. B. Meister) | "DRAWER" (Zeichnerin)
+  drawingAccess      String    @default("NONE")
+  drawingTasksCreated DrawingTask[] @relation("DrawingTaskCreator")
   /// Mitarbeiter darf auf seinem Fahrzeug selbst Baustellen eintragen/ändern (heute + nächste Tage)
   selfPlanning     Boolean   @default(false)
   /// Einteiler: bis wann „Vom Team geändert“ gesehen wurde
@@ -446,6 +449,35 @@ model Distribution {
   version     Int      @default(1)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  @@index([status])
+  @@index([dueDate])
+}
+
+/// Zeichner-Aufträge: Aufgaben der Meister für die Zeichnerin
+model DrawingTask {
+  id            String    @id @default(cuid())
+  /// Projekt-Nummer
+  projectNumber String
+  /// was zu tun ist
+  title         String
+  /// bis wann "YYYY-MM-DD"
+  dueDate       String?
+  /// "LOW" | "NORMAL" | "HIGH" | "URGENT"
+  priority      String    @default("NORMAL")
+  /// "OPEN" | "IN_PROGRESS" | "DONE"
+  status        String    @default("OPEN")
+  /// optional: Pfad, wo die Datei gespeichert ist
+  filePath      String?
+  note          String?
+  /// false = zurückgezogen (nicht gelöscht)
+  active        Boolean   @default(true)
+  doneAt        DateTime?
+  createdById   String?
+  createdBy     User?     @relation("DrawingTaskCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  version       Int       @default(1)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
   @@index([status])
   @@index([dueDate])
