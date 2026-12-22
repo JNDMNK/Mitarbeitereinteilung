@@ -232,7 +232,12 @@ function TaskCard({
         )}
         {!t.active && <span className="rounded-full bg-slate-200 px-2 py-0.5 font-semibold">zurückgezogen</span>}
       </div>
-      {t.filePath && <p className="font-mono text-xs break-all text-muted">📁 {t.filePath}</p>}
+      {t.filePath && (
+        <div className="flex items-start gap-2">
+          <p className="min-w-0 flex-1 pt-2.5 font-mono text-xs break-all text-muted">📁 {t.filePath}</p>
+          <CopyPathButton path={t.filePath} />
+        </div>
+      )}
       {t.note && <p className="line-clamp-2 text-sm whitespace-pre-line text-muted italic">{t.note}</p>}
       {t.createdByName && <p className="text-xs text-muted">von {t.createdByName}</p>}
       {t.active && (
@@ -241,6 +246,40 @@ function TaskCard({
         </div>
       )}
     </div>
+  );
+}
+
+/** Pfad mit einem Tipp in die Zwischenablage kopieren */
+function CopyPathButton({ path }: { path: string }) {
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(path);
+    } catch {
+      // Ersatz für Seiten ohne Zugriff auf die Zwischenablage
+      const el = document.createElement("textarea");
+      el.value = path;
+      el.style.position = "fixed";
+      el.style.opacity = "0";
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand("copy");
+      el.remove();
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  }
+  return (
+    <button
+      type="button"
+      onClick={copy}
+      aria-label="Pfad kopieren"
+      title="Pfad kopieren"
+      className={`flex min-h-11 shrink-0 items-center gap-1 rounded-lg border px-2.5 text-sm font-semibold ${copied ? "border-green-600 bg-green-50 text-green-800" : "border-line bg-white hover:bg-slate-50"}`}
+    >
+      <span aria-hidden>{copied ? "✓" : "📋"}</span>
+      {copied ? "Kopiert" : "Kopieren"}
+    </button>
   );
 }
 
@@ -299,7 +338,10 @@ function WorkDialog({ item, today, onClose, onSaved }: { item: DrawingRow; today
           {item.filePath && (
             <>
               <dt className="text-muted">Dateipfad</dt>
-              <dd className="font-mono break-all">{item.filePath}</dd>
+              <dd className="flex items-start gap-2">
+                <span className="min-w-0 flex-1 pt-2.5 font-mono break-all">{item.filePath}</span>
+                <CopyPathButton path={item.filePath} />
+              </dd>
             </>
           )}
           {item.createdByName && (

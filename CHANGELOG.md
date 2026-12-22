@@ -8,6 +8,10 @@ Versionsnummern: **GROSS.MITTEL.KLEIN**
 
 Neueste Version oben. Die Einträge erscheinen bei einem verfügbaren Update unter *Einstellungen → System*.
 
+## 1.2.1 – 22.12.2026
+
+- Zeichnerin: Neben dem Dateipfad gibt es jetzt einen Button „Kopieren“ (auf der Karte und in den Details), der den Pfad in die Zwischenablage legt.
+
 ## 1.2.0 – 22.12.2026
 
 - Neu: Reiter **Zeichnerin**. Meister (und Admins) mit Freigabe legen dort Aufträge für die Zeichnerin an: Projekt-Nummer, was zu tun ist, bis wann, wie wichtig (niedrig bis dringend) und optional der Pfad, wo die Datei gespeichert ist. Die Zeichnerin sieht alle Aufträge, setzt den Status (offen → in Arbeit → erledigt) und kann eine Notiz ergänzen.
