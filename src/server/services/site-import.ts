@@ -20,7 +20,8 @@ async function pdfItems(data: Uint8Array): Promise<PdfItem[][]> {
   const g = globalThis as { pdfjsWorker?: unknown };
   // @ts-expect-error -- Worker-Modul hat keine Typen
   g.pdfjsWorker ??= await import("pdfjs-dist/legacy/build/pdf.worker.mjs");
-  const doc = await pdfjs.getDocument({ data, isEvalSupported: false, disableFontFace: true, useSystemFonts: false, verbosity: 0 }).promise;
+  const task = pdfjs.getDocument({ data, disableFontFace: true, useSystemFonts: false, verbosity: 0 });
+  const doc = await task.promise;
   try {
     if (doc.numPages > MAX_PAGES) throw badRequest(`Die Datei hat mehr als ${MAX_PAGES} Seiten.`);
     const pages: PdfItem[][] = [];
@@ -34,7 +35,7 @@ async function pdfItems(data: Uint8Array): Promise<PdfItem[][]> {
     }
     return pages;
   } finally {
-    await doc.destroy();
+    await task.destroy();
   }
 }
 

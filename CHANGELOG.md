@@ -8,6 +8,10 @@ Versionsnummern: **GROSS.MITTEL.KLEIN**
 
 Neueste Version oben. Die Einträge erscheinen bei einem verfügbaren Update unter *Einstellungen → System*.
 
+## 1.2.5 – 24.12.2026
+
+- PDF-Import (Auftragsliste): Bibliothek auf die neue Hauptversion (pdfjs-dist 6) aktualisiert, Ergebnis des Imports unverändert
+
 ## 1.2.4 – 24.12.2026
 
 - Push-Benachrichtigungen: Bibliothek auf die neue Hauptversion (web-push 4) aktualisiert, Funktion unverändert
