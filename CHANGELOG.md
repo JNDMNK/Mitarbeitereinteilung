@@ -8,6 +8,10 @@ Versionsnummern: **GROSS.MITTEL.KLEIN**
 
 Neueste Version oben. Die Einträge erscheinen bei einem verfügbaren Update unter *Einstellungen → System*.
 
+## 1.2.3 – 24.12.2026
+
+- Interne Sicherheitswarnungen der Entwicklungswerkzeuge behoben (keine Änderung an der Bedienung, Daten unverändert)
+
 ## 1.2.2 – 24.12.2026
 
 - Technische Updates: Next.js 16.5.3, React 19.3.1, Tailwind 4.3.5 und weitere Pakete auf den neuesten Stand gebracht; zwei Hilfspakete (Build-Werkzeuge) mit Sicherheitswarnungen aktualisiert. Keine Änderung an der Bedienung.
