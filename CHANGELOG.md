@@ -8,6 +8,10 @@ Versionsnummern: **GROSS.MITTEL.KLEIN**
 
 Neueste Version oben. Die Einträge erscheinen bei einem verfügbaren Update unter *Einstellungen → System*.
 
+## 1.2.6 – 24.12.2026
+
+- Interne Code-Prüfung (ESLint) auf die neue Hauptversion 10 aktualisiert, keine Änderung an der App
+
 ## 1.2.5 – 24.12.2026
 
 - PDF-Import (Auftragsliste): Bibliothek auf die neue Hauptversion (pdfjs-dist 6) aktualisiert, Ergebnis des Imports unverändert

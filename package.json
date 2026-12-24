@@ -1,6 +1,6 @@
 {
   "name": "mitarbeitereinteilung",
-  "version": "1.2.5",
+  "version": "1.2.6",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -37,7 +37,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19",
     "@types/web-push": "^3.6.4",
-    "eslint": "^9",
+    "eslint": "^10.17.0",
     "eslint-config-next": "^16.5.3",
     "prisma": "^7.10.1",
     "tailwindcss": "^4.3.5",
