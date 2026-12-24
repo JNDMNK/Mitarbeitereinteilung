@@ -8,6 +8,10 @@ Versionsnummern: **GROSS.MITTEL.KLEIN**
 
 Neueste Version oben. Die Einträge erscheinen bei einem verfügbaren Update unter *Einstellungen → System*.
 
+## 1.2.4 – 24.12.2026
+
+- Push-Benachrichtigungen: Bibliothek auf die neue Hauptversion (web-push 4) aktualisiert, Funktion unverändert
+
 ## 1.2.3 – 24.12.2026
 
 - Interne Sicherheitswarnungen der Entwicklungswerkzeuge behoben (keine Änderung an der Bedienung, Daten unverändert)

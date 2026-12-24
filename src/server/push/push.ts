@@ -1,5 +1,5 @@
 import "server-only";
-import webpush from "web-push";
+import * as webpush from "web-push";
 import { parsePushTypes, type PushType } from "@/lib/push-types";
 export { isAllowedEndpoint } from "@/lib/push-types";
 import { db } from "../db";
