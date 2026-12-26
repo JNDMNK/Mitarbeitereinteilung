@@ -466,11 +466,11 @@ export function AbsenceBoard(props: {
                               onClick={(ev) => onCellClick(ev, e, d, lastPointerType.current)}
                               className={`h-10 border-b border-line p-0.5 text-center ${
                                 !inPeriod(e, d)
-                                  ? "bg-[repeating-linear-gradient(45deg,#f1f5f9,#f1f5f9_4px,#e2e8f0_4px,#e2e8f0_8px)]"
+                                  ? "bg-[repeating-linear-gradient(45deg,var(--color-slate-100),var(--color-slate-100)_4px,var(--color-slate-200)_4px,var(--color-slate-200)_8px)]"
                                   : isWeekend(d) || holidayName(d)
                                     ? "bg-slate-100"
                                     : !worksOn(e, d)
-                                      ? "bg-[repeating-linear-gradient(135deg,#fff,#fff_5px,#fef3c7_5px,#fef3c7_10px)]"
+                                      ? "bg-[repeating-linear-gradient(135deg,var(--color-surface),var(--color-surface)_5px,var(--color-amber-100)_5px,var(--color-amber-100)_10px)]"
                                       : ""
                               } ${d === today ? "border-x-2 border-x-brand-700" : ""} ${canEdit && e.active && inPeriod(e, d) ? "cursor-pointer hover:bg-brand-50" : ""}`}
                             >

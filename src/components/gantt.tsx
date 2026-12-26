@@ -160,7 +160,7 @@ export function GanttChart({
   const weekendBg: CSSProperties =
     dayW >= 4
       ? {
-          backgroundImage: `repeating-linear-gradient(to right, rgb(241 245 249) 0 ${2 * dayW}px, transparent ${2 * dayW}px ${7 * dayW}px)`,
+          backgroundImage: `repeating-linear-gradient(to right, var(--color-slate-100) 0 ${2 * dayW}px, transparent ${2 * dayW}px ${7 * dayW}px)`,
           backgroundPosition: `${firstSat * dayW}px 0`,
         }
       : {};

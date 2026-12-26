@@ -262,7 +262,7 @@ function Track({
   return (
     <div
       ref={ref}
-      className={`relative h-16 flex-1 ${disabled ? "bg-[repeating-linear-gradient(45deg,#f1f5f9,#f1f5f9_8px,#e2e8f0_8px,#e2e8f0_16px)]" : canEdit ? "cursor-copy" : ""}`}
+      className={`relative h-16 flex-1 ${disabled ? "bg-[repeating-linear-gradient(45deg,var(--color-slate-100),var(--color-slate-100)_8px,var(--color-slate-200)_8px,var(--color-slate-200)_16px)]" : canEdit ? "cursor-copy" : ""}`}
       onClick={(e) => {
         // Klick in freien Bereich: Baustelle für dieses Fahrzeug einplanen
         if (canEdit && !disabled && e.target === e.currentTarget) open({ kind: "pickSite", date, vehicleId });

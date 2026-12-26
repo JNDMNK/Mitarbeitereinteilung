@@ -6,6 +6,7 @@ import { InstallApp } from "@/components/install-app";
 import { PageHeader } from "@/components/page-header";
 import { ROLE_LABELS } from "@/lib/roles";
 import { requirePageSession } from "@/server/page-auth";
+import { ThemePicker } from "@/components/theme-picker";
 import { PreferencesForm } from "./preferences-form";
 import { IcalPanel } from "./ical-panel";
 import { getIcalToken, icalUrl } from "@/server/services/ical";
@@ -50,6 +51,9 @@ export default async function AccountPage() {
           </dl>
           <h2 className="mb-3 mt-6 text-lg font-bold">Ansicht</h2>
           <PreferencesForm hideWeekends={user.hideWeekends} hideHolidays={user.hideHolidays} />
+          <div className="mt-3">
+            <ThemePicker />
+          </div>
           <h2 className="mb-3 mt-6 text-lg font-bold">App auf dem Handy</h2>
           <InstallApp />
           <div className="mt-6">

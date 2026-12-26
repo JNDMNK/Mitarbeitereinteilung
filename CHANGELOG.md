@@ -8,6 +8,11 @@ Versionsnummern: **GROSS.MITTEL.KLEIN**
 
 Neueste Version oben. Die Einträge erscheinen bei einem verfügbaren Update unter *Einstellungen → System*.
 
+## 1.3.0 – 26.12.2026
+
+- Neu: Dunkelmodus. Unter *Mein Konto → Ansicht → Darstellung* wählbar: Automatisch (wie das Gerät), Hell oder Dunkel
+- Die Auswahl gilt je Gerät und wird auf dem Gerät gemerkt; Ausdrucke und PDFs bleiben immer hell
+
 ## 1.2.7 – 24.12.2026
 
 - Interne Programmiersprache TypeScript auf Version 6 aktualisiert (Version 7 wird von den Prüfwerkzeugen noch nicht unterstützt), keine Änderung an der App
