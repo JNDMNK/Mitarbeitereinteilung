@@ -8,6 +8,10 @@ Versionsnummern: **GROSS.MITTEL.KLEIN**
 
 Neueste Version oben. Die Einträge erscheinen bei einem verfügbaren Update unter *Einstellungen → System*.
 
+## 1.3.1 – 26.12.2026
+
+- Dunkelmodus: Firmenlogo bleibt auf weißer Fläche, damit es gut lesbar ist (Kopfzeile und Anmeldung)
+
 ## 1.3.0 – 26.12.2026
 
 - Neu: Dunkelmodus. Unter *Mein Konto → Ansicht → Darstellung* wählbar: Automatisch (wie das Gerät), Hell oder Dunkel

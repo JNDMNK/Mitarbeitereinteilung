@@ -118,7 +118,7 @@ export function LogoForm({ logoUrl }: { logoUrl: string | null }) {
   return (
     <div className="space-y-4">
       {msg && <Alert tone={msg.tone}>{msg.text}</Alert>}
-      <div className="flex min-h-32 items-center justify-center rounded-lg border-2 border-dashed border-line bg-slate-50 p-4">
+      <div className="flex min-h-32 items-center justify-center rounded-lg border-2 border-dashed border-line bg-[#fff] p-4">
         {logoUrl ? (
           <img src={logoUrl} alt="Aktuelles Firmenlogo" className="max-h-28 max-w-full object-contain" />
         ) : (
